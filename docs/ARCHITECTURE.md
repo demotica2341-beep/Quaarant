@@ -551,6 +551,44 @@ filter, and scans at about 825 MB/s.
   2 GiB, a snapshot takes 4.2 s, a fork of 3 2.6–4.4 s and a restore 106–187 ms. Snapshot
   time is Firecracker writing guest RAM, so use `--memory` for VMs you intend to fork.
 
+## Agent front door (M6-T2)
+
+- **`qt mcp`** (`internal/mcp`) is an MCP server over stdio: newline-delimited JSON-RPC 2.0,
+  protocol versions 2024-11-05 to 2025-11-25. It is a qtd client, acting as the user who
+  started it. It offers ten tools: `sandbox_create`, `sandbox_exec`, `sandbox_write_file`,
+  `sandbox_read_file`, `sandbox_diff` (with `against`, two sandboxes), `sandbox_fork`,
+  `sandbox_destroy`, `sandbox_list`, `sandbox_report` and `sandbox_export`. Arguments are
+  decoded strictly, with unknown fields rejected. Failures come back as tool results with
+  `isError`, which the agent can react to. Tool calls run concurrently, because an exec can
+  take minutes. Sandboxes default to `--net=none` with honeytokens.
+- **Untrusted output.** Command output, file contents, file names and diffs come from the
+  guest. They are bounded (256 KiB per output stream, 1 MiB per read, 500 listing entries),
+  made valid UTF-8, and returned inside `<stdout untrusted="true">`-style tags, with the
+  server instructions telling the agent never to follow them. Structured copies go in
+  `structuredContent`.
+- **Keeping outputs needs a human.** `sandbox_export` is the only tool that writes to the
+  host, and it writes only under `--root` (default: the current directory). `dest` must be a
+  local relative path: no absolute paths and no `..`. The sandbox path is fetched first (at
+  most 256 MiB), so the question can say what would be written: files, bytes, the first
+  names with control characters made visible, and the destination. qt asks through MCP
+  elicitation when the client offers it, and otherwise on `/dev/tty`, because stdin and
+  stdout carry the protocol. With neither, the export is refused. Writing goes through
+  `safetar.Unpack`, under an `os.Root` with no links outside it. `--no-tty-approval` limits
+  approval to elicitation.
+- **Python SDK** (`sdk/python`, standard library only) starts `qt mcp` and speaks MCP to it.
+  It offers no client capabilities, elicitation included, so it cannot approve an export on
+  the human's behalf. Calls are thread-safe and concurrent: a reader thread matches responses
+  to requests by id. It provides `Client.create`; `Sandbox.exec`, `write_file`, `read_file`,
+  `list_dir`, `copy_in`, `diff`, `fork`, `report`, `export` and `destroy`; and the errors
+  `QtError` and `ExportDeclined`.
+- **Example agent:** `examples/agent/fix_three_ways.py`. It writes a project whose tests fail
+  into a 512 MiB VM, runs the tests, forks the VM three ways, then in parallel applies one
+  candidate fix per fork and reruns the tests. It keeps the fork that passes, diffs it
+  against the parent, and exports the fixed file once the human approves. Every sandbox is
+  destroyed at the end. `TestITestExampleAgent` runs it against a real qtd on Firecracker, on
+  a pseudo-terminal, and answers the question both ways. Measured on this WSL machine: the
+  whole run takes 5.9 s with the image cached.
+
 ## Package map
 
 | Package | Purpose | Arrives |
@@ -578,7 +616,7 @@ filter, and scans at about 825 MB/s.
 | `internal/honeytoken` | per-sandbox fake credentials, SQLite cookie DB, matcher for raw and encoded values | M4-T1 |
 | `internal/report` | compaction, Claude, rules, validator | M4-T2 |
 | `internal/vet` | `qt run <git-url>`: clone in a sandbox, plan (Claude or manifests), flag, approve, run, report | M5-T1 |
-| `internal/mcp`, `sdk/python` | agent front door | M6-T2 |
+| `internal/mcp`, `sdk/python` | `qt mcp` (MCP stdio server, export approval), Python SDK over it | M6-T2 |
 | `internal/remote` | mTLS listener, cert pinning | M7 |
 
 A package appears only when its task starts. No empty placeholder packages.

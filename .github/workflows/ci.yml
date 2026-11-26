@@ -59,6 +59,8 @@ jobs:
         run: make vet
       - name: test
         run: make test
+      - name: Python SDK tests
+        run: make sdk-test
 
   itest:
     name: integration (runsc, root)
@@ -80,7 +82,7 @@ jobs:
         run: sudo env "PATH=$PATH" "HOME=$HOME" GOFLAGS=-buildvcs=false QT_ITEST=1 go test -count=1 -v -run ITest ./...
 
   vm:
-    name: vm (firecracker, KVM, restore benchmark)
+    name: vm (firecracker, KVM, restore benchmark, example agent)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -118,7 +120,7 @@ jobs:
         run: |
           sudo env "PATH=$PATH" "HOME=$HOME" GOFLAGS=-buildvcs=false QT_ITEST=1 \
             GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" \
-            go test -count=1 -v -run ITest ./internal/backend/firecracker/
+            go test -count=1 -v -run ITest ./internal/backend/firecracker/ ./internal/mcp/
 
   build:
     runs-on: ubuntu-24.04

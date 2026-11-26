@@ -412,10 +412,63 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
     guests are fine; anything caching the old IP is not.
   - Snapshots are not counted against any quota, and `qt ls` doesn't show parent ids.
 
-- [ ] **M6-T2 · Agent front door**
+- [x] **M6-T2 · Agent front door**
       Done when: `qt mcp` (an MCP stdio server) and a Python SDK expose create, exec, cp, diff,
       fork and destroy; an example agent tries 3 fixes in 3 forks and keeps the one whose
       tests pass; keeping outputs on the host needs human approval.
+
+  Done:
+  - `qt mcp [--root DIR] [--no-tty-approval]` (`internal/mcp`): an MCP stdio server.
+    - Ten tools: create, exec, write_file, read_file, diff (with `against`), fork, destroy,
+      list, report and export. "cp" is write_file and read_file in, export out.
+    - Strict argument decoding; failures come back as `isError` tool results.
+    - Sandbox output is bounded and wrapped in `untrusted="true"` tags. A closing tag inside
+      it is escaped, so it can't break out of the wrapper.
+  - Export is the only tool that writes to the host, and only under `--root`.
+    - It asks first: through MCP elicitation when the client offers it, otherwise on
+      `/dev/tty`. With neither, it is refused.
+    - The question lists the files, bytes, first names and destination. Control characters
+      in names are made visible; a `dest` that contains them is refused.
+    - It is capped at 256 MiB and 100k entries, and unpacks through `safetar`.
+  - Python SDK `sdk/python` (`quarantine`, standard library only).
+    - It drives `qt mcp`, makes thread-safe concurrent calls, and provides `copy_in`.
+    - It offers no elicitation, so it cannot approve an export itself.
+  - `examples/agent/fix_three_ways.py`; `make sdk-test`. CI runs the SDK tests in the test
+    job and the example agent in the vm job.
+
+  Proof:
+  - `TestToolsEndToEnd` and `TestExportNeedsAHuman` run a real qtd service over a socket,
+    on the fake backend.
+    - The approval matrix covers 6 cases: declined, dismissed or approved in the client;
+      yes or no on the terminal; and no way to ask, which is refused.
+    - A `dest` outside the root, or one with escape sequences, is rejected without the
+      human being asked.
+    - A forged `</stdout>` stays inside the wrapper.
+  - `TestITestExampleAgent` runs Firecracker, the real `qt` binary, the SDK and the
+    example on a pseudo-terminal, and checks nothing reached the host before the answer.
+    - Answer "n": exit 2, nothing written.
+    - Answer "y": exit 0, and the right fix is kept ("average the two middles" PASS; the
+      two wrong candidates fail).
+    - Afterwards no sandboxes and no data dirs are left.
+    - The whole run (512 MiB VM, fork into 3, tests in each) takes 4.8 s once the image is
+      cached (19 s on the first run, which pulls it).
+  - SDK unit tests (5) run against a fake `qt mcp`. They cover concurrency, errors, the
+    server exiting, and the SDK never offering approval.
+  - Live, the SDK against the installed qtd (gVisor), 3.5 s in total:
+    - all 10 tools are listed;
+    - exec runs as uid 65534;
+    - reading the planted `~/.aws/credentials` turns the report `suspicious`
+      (`honeytoken`);
+    - with no way to ask, the export is refused;
+    - nothing is left behind.
+
+  Follow-ups:
+  - Not tried with a third-party MCP client (Claude Code, Claude Desktop). Elicitation is
+    tested only with the test client; the terminal fallback is tested live.
+  - `copy_in` sends one file per call (8 MiB each). A tar-stream tool would be faster for
+    big trees.
+  - The SDK is not published to PyPI.
+  - Fork needs vm isolation (no gVisor fork, see M6-T1).
 
 ## M7 — Remote backend
 
