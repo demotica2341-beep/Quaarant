@@ -20,11 +20,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/backend/backendtest"
-	"github.com/Frostykiller3m/Quaarant/internal/events"
-	"github.com/Frostykiller3m/Quaarant/internal/image"
-	"github.com/Frostykiller3m/Quaarant/internal/netpol"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend/backendtest"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/image"
+	"github.com/demotica2341-beep/Quaarant/internal/netpol"
 )
 
 // Integration tests: QT_ITEST=1, root, /dev/kvm, firecracker + jailer on PATH, a guest kernel
@@ -70,7 +70,7 @@ func setupVM(t *testing.T) *vmEnv {
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(data) })
 	agent := filepath.Join(data, "qt-agent")
-	build := exec.Command("go", "build", "-buildvcs=false", "-o", agent, "github.com/Frostykiller3m/Quaarant/cmd/qt-agent")
+	build := exec.Command("go", "build", "-buildvcs=false", "-o", agent, "github.com/demotica2341-beep/Quaarant/cmd/qt-agent")
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build qt-agent: %v\n%s", err, out)

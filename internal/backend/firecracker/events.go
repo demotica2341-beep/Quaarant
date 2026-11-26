@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/Frostykiller3m/Quaarant/internal/agentproto"
-	"github.com/Frostykiller3m/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/agentproto"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
 )
 
 // errNotGuestKind: a guest may only claim exec and file activity. Network, DNS, policy and

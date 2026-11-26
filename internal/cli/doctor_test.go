@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Frostykiller3m/Quaarant/internal/doctor"
+	"github.com/demotica2341-beep/Quaarant/internal/doctor"
 )
 
 // stubEnv is a Linux host where only gVisor is usable.

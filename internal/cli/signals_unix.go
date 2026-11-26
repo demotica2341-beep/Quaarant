@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/term"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
 )
 
 // forwardSignals relays terminal resizes (tty) or SIGINT/SIGTERM/SIGHUP (no tty: in raw mode

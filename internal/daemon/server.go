@@ -22,11 +22,11 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/honeytoken"
-	"github.com/Frostykiller3m/Quaarant/internal/image"
-	"github.com/Frostykiller3m/Quaarant/internal/netpol"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/honeytoken"
+	"github.com/demotica2341-beep/Quaarant/internal/image"
+	"github.com/demotica2341-beep/Quaarant/internal/netpol"
 )
 
 // ImagePuller resolves and unpacks images (image.Store in production).

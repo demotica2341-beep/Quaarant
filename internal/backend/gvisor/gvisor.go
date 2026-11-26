@@ -31,7 +31,7 @@ import (
 
 	specs "github.com/opencontainers/runtime-spec/specs-go"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
 )
 
 // Config configures the backend.

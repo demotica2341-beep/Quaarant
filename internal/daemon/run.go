@@ -21,12 +21,12 @@ import (
 
 	"google.golang.org/grpc"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/backend/firecracker"
-	"github.com/Frostykiller3m/Quaarant/internal/backend/gvisor"
-	"github.com/Frostykiller3m/Quaarant/internal/image"
-	"github.com/Frostykiller3m/Quaarant/internal/netpol"
-	"github.com/Frostykiller3m/Quaarant/internal/version"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend/firecracker"
+	"github.com/demotica2341-beep/Quaarant/internal/backend/gvisor"
+	"github.com/demotica2341-beep/Quaarant/internal/image"
+	"github.com/demotica2341-beep/Quaarant/internal/netpol"
+	"github.com/demotica2341-beep/Quaarant/internal/version"
 )
 
 // Defaults for a system install.

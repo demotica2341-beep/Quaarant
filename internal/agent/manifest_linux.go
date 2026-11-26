@@ -11,7 +11,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Frostykiller3m/Quaarant/internal/agentproto"
+	"github.com/demotica2341-beep/Quaarant/internal/agentproto"
 )
 
 // skipped are not part of the sandbox's filesystem: kernel views, devices, runtime state and

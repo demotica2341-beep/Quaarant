@@ -1,4 +1,4 @@
-module github.com/Frostykiller3m/Quaarant
+module github.com/demotica2341-beep/Quaarant
 
 go 1.26.0
 

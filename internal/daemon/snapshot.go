@@ -17,11 +17,11 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/events"
-	"github.com/Frostykiller3m/Quaarant/internal/honeytoken"
-	"github.com/Frostykiller3m/Quaarant/internal/netpol"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/honeytoken"
+	"github.com/demotica2341-beep/Quaarant/internal/netpol"
 )
 
 var snapshotIDRe = regexp.MustCompile(`^sn-[a-f0-9]{12}$`)

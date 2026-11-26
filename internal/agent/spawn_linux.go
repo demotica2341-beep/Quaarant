@@ -13,7 +13,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/Frostykiller3m/Quaarant/internal/agentproto"
+	"github.com/demotica2341-beep/Quaarant/internal/agentproto"
 )
 
 const (

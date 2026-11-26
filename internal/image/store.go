@@ -27,7 +27,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/mutate"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
-	"github.com/Frostykiller3m/Quaarant/internal/safetar"
+	"github.com/demotica2341-beep/Quaarant/internal/safetar"
 )
 
 // Image is an unpacked image ready to back sandboxes.

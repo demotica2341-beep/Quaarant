@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"unsafe"
 
-	"github.com/Frostykiller3m/Quaarant/internal/agentproto"
+	"github.com/demotica2341-beep/Quaarant/internal/agentproto"
 )
 
 // ioctl numbers (linux/sockios.h) and route flags (linux/route.h).

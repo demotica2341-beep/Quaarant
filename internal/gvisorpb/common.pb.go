@@ -817,8 +817,8 @@ const file_pkg_sentry_seccheck_points_common_proto_rawDesc = "" +
 	"\x13MESSAGE_SENTRY_MMAP\x10#\x12\x18\n" +
 	"\x14MESSAGE_SYSCALL_MMAP\x10$\x12\x1a\n" +
 	"\x16MESSAGE_SYSCALL_LISTEN\x10%\x12\x1a\n" +
-	"\x16MESSAGE_SYSCALL_PTRACE\x10&B\xb4\x01\n" +
-	"\x11com.gvisor.commonB\vCommonProtoP\x01Z=github.com/Frostykiller3m/Quaarant/internal/gvisorpb;gvisorpb\xa2\x02\x03GCX\xaa\x02\rGvisor.Common\xca\x02\rGvisor\\Common\xe2\x02\x19Gvisor\\Common\\GPBMetadata\xea\x02\x0eGvisor::Commonb\x06proto3"
+	"\x16MESSAGE_SYSCALL_PTRACE\x10&B\xb7\x01\n" +
+	"\x11com.gvisor.commonB\vCommonProtoP\x01Z@github.com/demotica2341-beep/Quaarant/internal/gvisorpb;gvisorpb\xa2\x02\x03GCX\xaa\x02\rGvisor.Common\xca\x02\rGvisor\\Common\xe2\x02\x19Gvisor\\Common\\GPBMetadata\xea\x02\x0eGvisor::Commonb\x06proto3"
 
 var (
 	file_pkg_sentry_seccheck_points_common_proto_rawDescOnce sync.Once

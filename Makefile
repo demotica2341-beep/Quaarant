@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := build
 
-MODULE   := github.com/Frostykiller3m/Quaarant
+MODULE   := github.com/demotica2341-beep/Quaarant
 BINARIES := qt qtd qt-agent
 ARCHES   := amd64 arm64
 

@@ -74,6 +74,6 @@ needs `make kernel` before `make install`, plus firecracker + jailer on PATH and
 
 - The current dev machine is Windows; M0 builds natively (cross-compiling to linux). From M1 on,
   work inside WSL2 Ubuntu 24.04 (`vm` isolation also needs `nestedVirtualization=true` + `/dev/kvm`).
-- Module path: `github.com/Frostykiller3m/Quaarant` (repo: https://github.com/Frostykiller3m/Quaarant).
+- Module path: `github.com/demotica2341-beep/Quaarant` (repo: https://github.com/demotica2341-beep/Quaarant).
   If the repo is renamed, update it with `go mod edit -module <new>`, a search/replace of
   imports, `.golangci.yml`, the Makefile `MODULE`, the proto `go_package`, then `make proto`.

@@ -22,11 +22,11 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/backend/firecracker"
-	"github.com/Frostykiller3m/Quaarant/internal/daemon"
-	"github.com/Frostykiller3m/Quaarant/internal/image"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend/firecracker"
+	"github.com/demotica2341-beep/Quaarant/internal/daemon"
+	"github.com/demotica2341-beep/Quaarant/internal/image"
 )
 
 // TestITestExampleAgent runs examples/agent/fix_three_ways.py (the Python SDK, through `qt mcp`)
@@ -61,7 +61,7 @@ func TestITestExampleAgent(t *testing.T) {
 	t.Cleanup(func() { _ = os.RemoveAll(data) })
 	bin := filepath.Join(data, "bin")
 	for name, pkg := range map[string]string{"qt-agent": "cmd/qt-agent", "qt": "cmd/qt"} {
-		build := exec.Command("go", "build", "-buildvcs=false", "-o", filepath.Join(bin, name), "github.com/Frostykiller3m/Quaarant/"+pkg)
+		build := exec.Command("go", "build", "-buildvcs=false", "-o", filepath.Join(bin, name), "github.com/demotica2341-beep/Quaarant/"+pkg)
 		build.Env = append(os.Environ(), "CGO_ENABLED=0")
 		if out, err := build.CombinedOutput(); err != nil {
 			t.Fatalf("build %s: %v\n%s", name, err, out)

@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/netpol"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/netpol"
 )
 
 func thinVolumes(t *testing.T) int {

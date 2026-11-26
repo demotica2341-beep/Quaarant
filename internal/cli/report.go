@@ -11,9 +11,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
-	"github.com/Frostykiller3m/Quaarant/internal/events"
-	"github.com/Frostykiller3m/Quaarant/internal/report"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/report"
 )
 
 func newReportCommand(g *globals) *cobra.Command {

@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Frostykiller3m/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
 )
 
 // Isolation names a backend, as used by --isolation.

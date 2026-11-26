@@ -131,8 +131,8 @@ const file_pkg_sentry_seccheck_points_container_proto_rawDesc = "" +
 	"\x03cwd\x18\x03 \x01(\tR\x03cwd\x12\x12\n" +
 	"\x04args\x18\x04 \x03(\tR\x04args\x12\x10\n" +
 	"\x03env\x18\x05 \x03(\tR\x03env\x12\x1a\n" +
-	"\bterminal\x18\x06 \x01(\bR\bterminalB\xc6\x01\n" +
-	"\x14com.gvisor.containerB\x0eContainerProtoP\x01Z=github.com/Frostykiller3m/Quaarant/internal/gvisorpb;gvisorpb\xa2\x02\x03GCX\xaa\x02\x10Gvisor.Container\xca\x02\x10Gvisor\\Container\xe2\x02\x1cGvisor\\Container\\GPBMetadata\xea\x02\x11Gvisor::Containerb\x06proto3"
+	"\bterminal\x18\x06 \x01(\bR\bterminalB\xc9\x01\n" +
+	"\x14com.gvisor.containerB\x0eContainerProtoP\x01Z@github.com/demotica2341-beep/Quaarant/internal/gvisorpb;gvisorpb\xa2\x02\x03GCX\xaa\x02\x10Gvisor.Container\xca\x02\x10Gvisor\\Container\xe2\x02\x1cGvisor\\Container\\GPBMetadata\xea\x02\x11Gvisor::Containerb\x06proto3"
 
 var (
 	file_pkg_sentry_seccheck_points_container_proto_rawDescOnce sync.Once

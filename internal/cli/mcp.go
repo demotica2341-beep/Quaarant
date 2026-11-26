@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Frostykiller3m/Quaarant/internal/mcp"
-	"github.com/Frostykiller3m/Quaarant/internal/report"
-	"github.com/Frostykiller3m/Quaarant/internal/version"
+	"github.com/demotica2341-beep/Quaarant/internal/mcp"
+	"github.com/demotica2341-beep/Quaarant/internal/report"
+	"github.com/demotica2341-beep/Quaarant/internal/version"
 )
 
 func newMCPCommand(g *globals) *cobra.Command {

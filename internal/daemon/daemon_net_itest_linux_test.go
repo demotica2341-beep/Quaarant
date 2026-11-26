@@ -19,12 +19,12 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/backend/gvisor"
-	"github.com/Frostykiller3m/Quaarant/internal/events"
-	"github.com/Frostykiller3m/Quaarant/internal/image"
-	"github.com/Frostykiller3m/Quaarant/internal/netpol"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend/gvisor"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/image"
+	"github.com/demotica2341-beep/Quaarant/internal/netpol"
 )
 
 // TestITestDaemonNetwork drives real qtd + runsc with sandbox networking over the socket:
@@ -43,7 +43,7 @@ func TestITestDaemonNetwork(t *testing.T) {
 	state := filepath.Join(dir, "runsc")
 	t.Cleanup(func() { _ = exec.Command("umount", "-l", filepath.Join(state, "null-netns")).Run() })
 	agent := filepath.Join(dir, "qt-agent")
-	build := exec.Command("go", "build", "-buildvcs=false", "-o", agent, "github.com/Frostykiller3m/Quaarant/cmd/qt-agent")
+	build := exec.Command("go", "build", "-buildvcs=false", "-o", agent, "github.com/demotica2341-beep/Quaarant/cmd/qt-agent")
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build qt-agent: %v\n%s", err, out)

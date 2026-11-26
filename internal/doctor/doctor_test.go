@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
 )
 
 // fakeEnv is a configurable Env. The zero value is a Linux host with nothing installed.

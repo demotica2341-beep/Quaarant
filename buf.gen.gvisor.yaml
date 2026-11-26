@@ -4,10 +4,10 @@ managed:
   enabled: true
   override:
     - file_option: go_package
-      value: github.com/Frostykiller3m/Quaarant/internal/gvisorpb;gvisorpb
+      value: github.com/demotica2341-beep/Quaarant/internal/gvisorpb;gvisorpb
 inputs:
   - directory: third_party/gvisor
 plugins:
   - local: protoc-gen-go
     out: .
-    opt: module=github.com/Frostykiller3m/Quaarant
+    opt: module=github.com/demotica2341-beep/Quaarant

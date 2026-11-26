@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Frostykiller3m/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
 )
 
 // Build makes the report for one sandbox's events. With a nil analyzer (or when it fails) the

@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Frostykiller3m/Quaarant/internal/agentproto"
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/cgroups"
-	"github.com/Frostykiller3m/Quaarant/internal/netpol"
+	"github.com/demotica2341-beep/Quaarant/internal/agentproto"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/cgroups"
+	"github.com/demotica2341-beep/Quaarant/internal/netpol"
 )
 
 // A golden snapshot is a booted VM of one image, paused right after its agent came up:

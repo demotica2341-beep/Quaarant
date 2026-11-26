@@ -15,7 +15,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Frostykiller3m/Quaarant/internal/netpol"
+	"github.com/demotica2341-beep/Quaarant/internal/netpol"
 )
 
 // Repo is a validated git URL.

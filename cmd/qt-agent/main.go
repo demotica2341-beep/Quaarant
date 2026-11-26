@@ -12,8 +12,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Frostykiller3m/Quaarant/internal/agent"
-	"github.com/Frostykiller3m/Quaarant/internal/version"
+	"github.com/demotica2341-beep/Quaarant/internal/agent"
+	"github.com/demotica2341-beep/Quaarant/internal/version"
 )
 
 func main() {
