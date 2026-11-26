@@ -27,7 +27,7 @@ PROTO_GO_TOOLCHAIN         := go1.27.4
 
 PREFIX ?= /usr/local
 
-.PHONY: build build-linux kernel test itest vet lint fmt tidy proto proto-check proto-lint tools agent-deps check install uninstall clean help
+.PHONY: build build-linux kernel test sdk-test itest vet lint fmt tidy proto proto-check proto-lint tools agent-deps check install uninstall clean help
 
 build: ## Build all binaries for the host into bin/
 	@mkdir -p bin
@@ -42,6 +42,9 @@ kernel: ## Build the Firecracker guest kernel (bin/kernel/vmlinux-*-qt)
 
 test: ## Run unit tests with the race detector (needs cgo)
 	CGO_ENABLED=1 $(GO) test -race -count=1 ./...
+
+sdk-test: ## Run the Python SDK unit tests (stdlib only)
+	python3 -m unittest discover -s sdk/python/tests
 
 itest: ## Run integration tests too (as root, with runsc and network): sudo make itest
 	QT_ITEST=1 $(GO) test -count=1 -v ./... 2>&1 | grep -E '^(=== RUN|--- |ok|FAIL|PASS|panic)|_test\.go' ; exit $${PIPESTATUS[0]}
@@ -94,7 +97,7 @@ agent-deps: ## qt-agent may only use the standard library and internal packages
 	if [ -n "$$bad" ]; then echo "qt-agent has third-party deps:"; echo "$$bad"; exit 1; fi; \
 	echo "qt-agent: stdlib + internal only"
 
-check: vet lint test agent-deps proto-check ## Everything CI runs
+check: vet lint test sdk-test agent-deps proto-check ## Everything CI runs
 
 clean: ## Remove build output
 	rm -rf bin dist
