@@ -5,7 +5,7 @@ package cli
 import (
 	"context"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
 )
 
 // forwardSignals is a no-op on Windows (qt talks to a Linux qtd; M7 adds --host).

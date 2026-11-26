@@ -13,8 +13,8 @@ import (
 	"github.com/spf13/cobra"
 	"google.golang.org/protobuf/encoding/protojson"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
-	"github.com/Frostykiller3m/Quaarant/internal/vet"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
+	"github.com/demotica2341-beep/Quaarant/internal/vet"
 )
 
 func newRunCommand(g *globals) *cobra.Command {

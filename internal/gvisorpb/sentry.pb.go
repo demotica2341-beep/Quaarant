@@ -735,8 +735,8 @@ const file_pkg_sentry_seccheck_points_sentry_proto_rawDesc = "" +
 	"\fmapped_ctime\x18\b \x01(\v2\x17.gvisor.common.TimespecR\vmappedCtime\x12'\n" +
 	"\x0foverlayfs_upper\x18\t \x01(\bR\x0eoverlayfsUpper\x12'\n" +
 	"\x0foverlayfs_lower\x18\n" +
-	" \x01(\bR\x0eoverlayfsLowerB\xb4\x01\n" +
-	"\x11com.gvisor.sentryB\vSentryProtoP\x01Z=github.com/Frostykiller3m/Quaarant/internal/gvisorpb;gvisorpb\xa2\x02\x03GSX\xaa\x02\rGvisor.Sentry\xca\x02\rGvisor\\Sentry\xe2\x02\x19Gvisor\\Sentry\\GPBMetadata\xea\x02\x0eGvisor::Sentryb\x06proto3"
+	" \x01(\bR\x0eoverlayfsLowerB\xb7\x01\n" +
+	"\x11com.gvisor.sentryB\vSentryProtoP\x01Z@github.com/demotica2341-beep/Quaarant/internal/gvisorpb;gvisorpb\xa2\x02\x03GSX\xaa\x02\rGvisor.Sentry\xca\x02\rGvisor\\Sentry\xe2\x02\x19Gvisor\\Sentry\\GPBMetadata\xea\x02\x0eGvisor::Sentryb\x06proto3"
 
 var (
 	file_pkg_sentry_seccheck_points_sentry_proto_rawDescOnce sync.Once

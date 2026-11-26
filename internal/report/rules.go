@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Frostykiller3m/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
 )
 
 // Rules are the findings that need no judgment.

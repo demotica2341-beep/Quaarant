@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Frostykiller3m/Quaarant/internal/version"
+	"github.com/demotica2341-beep/Quaarant/internal/version"
 )
 
 func run(t *testing.T, args ...string) (string, error) {

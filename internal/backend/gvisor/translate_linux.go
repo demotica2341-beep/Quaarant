@@ -16,8 +16,8 @@ import (
 	"golang.org/x/sys/unix"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/Frostykiller3m/Quaarant/internal/events"
-	pb "github.com/Frostykiller3m/Quaarant/internal/gvisorpb"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
+	pb "github.com/demotica2341-beep/Quaarant/internal/gvisorpb"
 )
 
 // Bounds from the event schema (internal/events/schema/v1.json).

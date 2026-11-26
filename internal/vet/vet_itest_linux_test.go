@@ -21,13 +21,13 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/backend/gvisor"
-	"github.com/Frostykiller3m/Quaarant/internal/daemon"
-	"github.com/Frostykiller3m/Quaarant/internal/image"
-	"github.com/Frostykiller3m/Quaarant/internal/netpol"
-	"github.com/Frostykiller3m/Quaarant/internal/report"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend/gvisor"
+	"github.com/demotica2341-beep/Quaarant/internal/daemon"
+	"github.com/demotica2341-beep/Quaarant/internal/image"
+	"github.com/demotica2341-beep/Quaarant/internal/netpol"
+	"github.com/demotica2341-beep/Quaarant/internal/report"
 )
 
 // qtd starts a real qtd (gvisor, sandbox networking) on a private socket.
@@ -50,7 +50,7 @@ func qtd(t *testing.T) qtdv1.SandboxServiceClient {
 		}
 	})
 	agent := filepath.Join(dir, "qt-agent")
-	build := exec.Command("go", "build", "-buildvcs=false", "-o", agent, "github.com/Frostykiller3m/Quaarant/cmd/qt-agent")
+	build := exec.Command("go", "build", "-buildvcs=false", "-o", agent, "github.com/demotica2341-beep/Quaarant/cmd/qt-agent")
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build qt-agent: %v\n%s", err, out)

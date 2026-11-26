@@ -19,9 +19,9 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/events"
-	pb "github.com/Frostykiller3m/Quaarant/internal/gvisorpb"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
+	pb "github.com/demotica2341-beep/Quaarant/internal/gvisorpb"
 )
 
 const (

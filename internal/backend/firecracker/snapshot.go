@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Frostykiller3m/Quaarant/internal/agentproto"
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/agentproto"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
 )
 
 // snapMeta is a user snapshot's meta.json.

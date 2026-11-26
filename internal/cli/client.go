@@ -17,7 +17,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
 )
 
 // DefaultSocket is where qtd listens; QT_SOCKET or --socket override it.

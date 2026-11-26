@@ -19,7 +19,7 @@ import (
 	"path"
 	"sort"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
 )
 
 // DefaultMaxChanges bounds a diff; more changes return backend.ErrDiffTruncated.

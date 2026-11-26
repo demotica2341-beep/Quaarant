@@ -15,8 +15,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
 )
 
 const copyChunk = 1 << 20 // tar bytes per message (proto contract: at most 1 MiB)

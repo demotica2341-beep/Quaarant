@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/safetar"
-	"github.com/Frostykiller3m/Quaarant/internal/workspace"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/safetar"
+	"github.com/demotica2341-beep/Quaarant/internal/workspace"
 )
 
 // CopyLimits bound one CopyIn (the tar comes from the qt user, but is unpacked as root).

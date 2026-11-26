@@ -22,11 +22,11 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/backend/fake"
-	"github.com/Frostykiller3m/Quaarant/internal/events"
-	"github.com/Frostykiller3m/Quaarant/internal/image"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend/fake"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/image"
 )
 
 type fakeImages struct {

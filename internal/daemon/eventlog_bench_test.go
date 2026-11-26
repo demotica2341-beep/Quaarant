@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Frostykiller3m/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
 )
 
 // BenchmarkEmit measures one event: build, schema-validate, append.

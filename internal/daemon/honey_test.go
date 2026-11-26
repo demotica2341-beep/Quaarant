@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/events"
-	"github.com/Frostykiller3m/Quaarant/internal/honeytoken"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/honeytoken"
 )
 
 func TestHoneyReads(t *testing.T) {

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
 )
 
 // Status of one check.

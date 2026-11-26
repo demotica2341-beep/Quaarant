@@ -16,10 +16,10 @@ import (
 
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
-	"github.com/Frostykiller3m/Quaarant/internal/backend/fake"
-	"github.com/Frostykiller3m/Quaarant/internal/daemon"
-	"github.com/Frostykiller3m/Quaarant/internal/image"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend/fake"
+	"github.com/demotica2341-beep/Quaarant/internal/daemon"
+	"github.com/demotica2341-beep/Quaarant/internal/image"
 )
 
 type images struct{ rootfs string }

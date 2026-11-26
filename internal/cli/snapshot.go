@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
 )
 
 func newSnapshotCommand(g *globals) *cobra.Command {

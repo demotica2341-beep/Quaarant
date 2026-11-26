@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/Frostykiller3m/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
 )
 
 // nfnetlink_log (linux/netfilter/nfnetlink_log.h).

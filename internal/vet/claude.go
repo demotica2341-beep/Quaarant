@@ -11,7 +11,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
-	"github.com/Frostykiller3m/Quaarant/internal/report"
+	"github.com/demotica2341-beep/Quaarant/internal/report"
 )
 
 // Planner proposes a plan for a repository.

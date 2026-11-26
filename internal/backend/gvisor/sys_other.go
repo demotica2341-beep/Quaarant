@@ -7,7 +7,7 @@ import (
 	"os"
 	"syscall"
 
-	"github.com/Frostykiller3m/Quaarant/internal/backend"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
 )
 
 // gVisor needs Linux; these keep the package building elsewhere.

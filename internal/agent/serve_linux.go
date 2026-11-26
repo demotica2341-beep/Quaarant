@@ -15,9 +15,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Frostykiller3m/Quaarant/internal/agentproto"
-	"github.com/Frostykiller3m/Quaarant/internal/safetar"
-	"github.com/Frostykiller3m/Quaarant/internal/version"
+	"github.com/demotica2341-beep/Quaarant/internal/agentproto"
+	"github.com/demotica2341-beep/Quaarant/internal/safetar"
+	"github.com/demotica2341-beep/Quaarant/internal/version"
 )
 
 // copyLimits bound one copy_in (the guest disk bounds it anyway).

@@ -1,6 +1,6 @@
 [Unit]
 Description=quarantine sandbox daemon (qtd)
-Documentation=https://github.com/Frostykiller3m/Quaarant
+Documentation=https://github.com/demotica2341-beep/Quaarant
 After=local-fs.target
 
 [Service]

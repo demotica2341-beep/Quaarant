@@ -4,7 +4,7 @@ package main
 import (
 	"os"
 
-	"github.com/Frostykiller3m/Quaarant/internal/cli"
+	"github.com/demotica2341-beep/Quaarant/internal/cli"
 )
 
 func main() {

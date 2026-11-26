@@ -3384,8 +3384,8 @@ const file_pkg_sentry_seccheck_points_syscall_proto_rawDesc = "" +
 	"\x04exit\x18\x02 \x01(\v2\x14.gvisor.syscall.ExitR\x04exit\x12\x14\n" +
 	"\x05sysno\x18\x03 \x01(\x04R\x05sysno\x12\x18\n" +
 	"\arequest\x18\x04 \x01(\x03R\arequest\x12\x10\n" +
-	"\x03pid\x18\x05 \x01(\x05R\x03pidB\xba\x01\n" +
-	"\x12com.gvisor.syscallB\fSyscallProtoP\x01Z=github.com/Frostykiller3m/Quaarant/internal/gvisorpb;gvisorpb\xa2\x02\x03GSX\xaa\x02\x0eGvisor.Syscall\xca\x02\x0eGvisor\\Syscall\xe2\x02\x1aGvisor\\Syscall\\GPBMetadata\xea\x02\x0fGvisor::Syscallb\x06proto3"
+	"\x03pid\x18\x05 \x01(\x05R\x03pidB\xbd\x01\n" +
+	"\x12com.gvisor.syscallB\fSyscallProtoP\x01Z@github.com/demotica2341-beep/Quaarant/internal/gvisorpb;gvisorpb\xa2\x02\x03GSX\xaa\x02\x0eGvisor.Syscall\xca\x02\x0eGvisor\\Syscall\xe2\x02\x1aGvisor\\Syscall\\GPBMetadata\xea\x02\x0fGvisor::Syscallb\x06proto3"
 
 var (
 	file_pkg_sentry_seccheck_points_syscall_proto_rawDescOnce sync.Once

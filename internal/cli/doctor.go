@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/Frostykiller3m/Quaarant/internal/doctor"
+	"github.com/demotica2341-beep/Quaarant/internal/doctor"
 )
 
 // DefaultDataDir is where qtd keeps images and sandboxes.

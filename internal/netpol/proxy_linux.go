@@ -16,8 +16,8 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/Frostykiller3m/Quaarant/internal/events"
-	"github.com/Frostykiller3m/Quaarant/internal/honeytoken"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/honeytoken"
 )
 
 const (

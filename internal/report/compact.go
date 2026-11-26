@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Frostykiller3m/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
 )
 
 // Bounds on what goes to Claude.

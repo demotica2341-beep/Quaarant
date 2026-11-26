@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
-	"github.com/Frostykiller3m/Quaarant/internal/report"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
+	"github.com/demotica2341-beep/Quaarant/internal/report"
 )
 
 // corpusExpect is testdata/corpus.json.

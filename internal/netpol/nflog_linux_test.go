@@ -7,7 +7,7 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/Frostykiller3m/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
 )
 
 // nflogPacket builds the body of an NFULNL_MSG_PACKET: nfgenmsg, then INDEV and PAYLOAD.

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Frostykiller3m/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden reports in testdata/")

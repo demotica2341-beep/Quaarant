@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	qtdv1 "github.com/Frostykiller3m/Quaarant/internal/api/qtd/v1"
+	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
 )
 
 func copyIn(ctx context.Context, c qtdv1.SandboxServiceClient, id, dir string, r io.Reader) error {

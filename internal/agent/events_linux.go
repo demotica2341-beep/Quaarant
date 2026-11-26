@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Frostykiller3m/Quaarant/internal/agentproto"
+	"github.com/demotica2341-beep/Quaarant/internal/agentproto"
 )
 
 // Event payloads, with the field names of the event schema (internal/events/schema/v1.json).

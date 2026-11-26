@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Frostykiller3m/Quaarant/internal/netpol"
+	"github.com/demotica2341-beep/Quaarant/internal/netpol"
 )
 
 // Step is one command of a plan.

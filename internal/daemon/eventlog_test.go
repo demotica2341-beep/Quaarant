@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Frostykiller3m/Quaarant/internal/events"
+	"github.com/demotica2341-beep/Quaarant/internal/events"
 )
 
 func TestEventLogLimitsAndValidation(t *testing.T) {
