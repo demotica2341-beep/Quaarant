@@ -619,9 +619,54 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
 
 ## M8 — Hardening, evals, release
 
-- [ ] **M8-T1 · Escape + leak tests**: a host canary file and a host-network canary that no
+- [x] **M8-T1 · Escape + leak tests**: a host canary file and a host-network canary that no
       sandbox can reach (both backends); discard leaves nothing in the data dir; fuzz the agent
       protocol.
+
+  Done:
+  - `backendtest.RunEscape`, as `TestITestEscape` in both backends: secret files under
+    `/tmp`, `/var/tmp` and `/root`, watched with inotify, and TCP/UDP listeners on every
+    IPv4/IPv6 host address. They are attacked from `--net=none`, `log` and `allow` sandboxes
+    through path tricks, every host address, the gateway, metadata, qtd's own ports and
+    privilege escalation; execs as uid 0 must be refused.
+  - Controls: the canaries notice the host; the same attack without a sandbox reaches them;
+    the attack's tools work inside each sandbox.
+  - `TestITestDiscardLeavesNothing`: a full host fingerprint (files, mounts, cgroups, netns,
+    links, nftables, dm volumes, processes) before and after a workload, with a live-sandbox
+    control.
+  - 7 fuzz targets over everything qtd parses from the agent; `make fuzz`; 10 s per target
+    in CI.
+  - Fixes:
+    - the guest-controlled manifest stream wasn't bounded by what the guest sent;
+    - empty `snapshots/` directories were left behind.
+
+  Proof:
+  - `TestITestEscape` on gVisor and Firecracker, all 3 network modes: 0 network hits, 0 file
+    events, no secret, no direct port, no root.
+    - Unconfined control: the same attack read the secret with 12 network hits and 21–26
+      inotify events.
+    - 5–6 host addresses were probed (loopback v4/v6, the WSL eth0 v4/v6, the gateway,
+      169.254.169.254).
+  - `TestITestDiscardLeavesNothing`, gVisor and vm:
+    - baseline `file=549 mount=1 cgroup=1 netns=0 link=0 nft=52 dm=1 process=0`;
+    - with a sandbox live `file=1120 mount=2 cgroup=2 netns=1 link=1 … process=2`;
+    - after everything was removed, exactly the baseline. Before the fix it found the 2
+      empty `snapshots/` directories.
+  - Fuzzing, 60 s per target with no failures: ReadFrame 9.9 M inputs, FrameRoundTrip 8.7 M,
+    DataReader 7.1 M, Decode 6.0 M, ReadManifest 0.7 M, GuestEvent 0.9 M, ReadResult 0.26 M
+    in 9 s run alone.
+  - `TestReadManifestBoundsWhatTheGuestSends`: 250,001 empty or dropped entries are cut off
+    with "too many entries".
+  - All firecracker ITests pass locally (10 tests), and `make check` passes.
+
+  Follow-ups:
+  - The escape suite uses busybox tools from alpine. A guest with richer tools (raw sockets,
+    `unshare`, kernel exploits) is beyond what it probes: it checks the boundary qt builds,
+    not gVisor's or KVM's own bug surface.
+  - Abstract unix sockets on the host are not probed (busybox nc has no unix mode); both
+    backends give the sandbox its own network stack.
+  - The agent side (`internal/agent` handling of qtd's requests) is not fuzzed; qtd is the
+    trusted party there.
 - [ ] **M8-T2 · Benchmarks**: boot, restore, fork, exec latency; overhead of event recording;
       published table.
 - [ ] **M8-T3 · Docs + demo**: README, SECURITY.md (threat model, what each isolation level

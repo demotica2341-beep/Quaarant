@@ -25,6 +25,7 @@ make vet lint     # go vet, golangci-lint (v2); lint with GOOS=linux too for *_l
 make proto        # regenerate internal/api from proto/ (make tools installs pinned buf + plugins)
 make agent-deps   # fails if qt-agent links anything outside stdlib + internal/
 make check        # everything CI runs
+make fuzz         # fuzz what qtd parses from a guest (FUZZTIME=30s per target)
 make dist VERSION=vX.Y.Z   # release archives + SHA256SUMS in dist/; a pushed v* tag builds, signs and publishes (release.yml)
 sudo make itest   # unit + integration tests (QT_ITEST=1; need root, runsc, network) — skipped otherwise
 make build && sudo make install   # qt, qtd → /usr/local/bin, qt-agent → /usr/local/lib/quarantine, systemd unit

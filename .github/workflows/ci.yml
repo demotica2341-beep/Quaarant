@@ -61,6 +61,9 @@ jobs:
         run: make vet
       - name: test
         run: make test
+      - name: fuzz the agent protocol (10s per target)
+        if: matrix.go == 'stable'
+        run: FUZZTIME=10s make fuzz
       - name: Python SDK tests
         run: make sdk-test
 

@@ -27,7 +27,7 @@ PROTO_GO_TOOLCHAIN         := go1.27.4
 
 PREFIX ?= /usr/local
 
-.PHONY: build build-linux dist kernel test sdk-test itest vet lint fmt tidy proto proto-check proto-lint tools agent-deps check install uninstall clean help
+.PHONY: build build-linux dist kernel test sdk-test fuzz itest vet lint fmt tidy proto proto-check proto-lint tools agent-deps check install uninstall clean help
 
 build: ## Build all binaries for the host into bin/
 	@mkdir -p bin
@@ -48,6 +48,9 @@ test: ## Run unit tests with the race detector (needs cgo)
 
 sdk-test: ## Run the Python SDK unit tests (stdlib only)
 	python3 -m unittest discover -s sdk/python/tests
+
+fuzz: ## Fuzz what qtd parses from a guest (FUZZTIME=30s each)
+	bash scripts/fuzz.sh
 
 itest: ## Run integration tests too (as root, with runsc and network): sudo make itest
 	QT_ITEST=1 $(GO) test -count=1 -v ./... 2>&1 | grep -E '^(=== RUN|--- |ok|FAIL|PASS|panic)|_test\.go' ; exit $${PIPESTATUS[0]}

@@ -608,3 +608,8 @@ func (s gvisorSuite) StartNet(t *testing.T, id string, lim backend.Limits, n bac
 func TestITestNetIsolation(t *testing.T) {
 	backendtest.RunNet(t, gvisorSuite{setupITest(t)})
 }
+
+// TestITestEscape: host canary files and listeners that no sandbox reaches (M8-T1).
+func TestITestEscape(t *testing.T) {
+	backendtest.RunEscape(t, gvisorSuite{setupITest(t)})
+}
