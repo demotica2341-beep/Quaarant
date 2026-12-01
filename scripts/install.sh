@@ -100,7 +100,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg nftables dmsetup iproute2 util-linux kmod >/dev/null
 if [ ! -f /usr/share/keyrings/gvisor-archive-keyring.gpg ]; then
-	curl -fsSL https://gvisor.dev/archive.key | gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+	curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 https://gvisor.dev/archive.key | gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
 fi
 echo "deb [arch=$ARCH signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" >/etc/apt/sources.list.d/gvisor.list
 apt-get update -qq
@@ -108,7 +108,7 @@ apt-get install -y -qq runsc >/dev/null
 say "$(runsc --version | head -1)"
 
 # --- the release -----------------------------------------------------------------------------
-fetch() { curl -fsSL --retry 3 -o "$tmp/$1" "https://github.com/$REPO/releases/download/$TAG/$1"; }
+fetch() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 -o "$tmp/$1" "https://github.com/$REPO/releases/download/$TAG/$1"; }
 if [ -n "$FROM" ]; then
 	[ -d "$FROM" ] || die "--from $FROM: not a directory"
 	shopt -s nullglob
@@ -124,7 +124,7 @@ else
 	if [ -z "$TAG" ]; then
 		TAG=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" 2>/dev/null | sed -n 's#.*/releases/tag/##p')
 		if [ -z "$TAG" ]; then # no stable release yet: the newest pre-release
-			TAG=$(curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=1" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)
+			TAG=$(curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "https://api.github.com/repos/$REPO/releases?per_page=1" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)
 		fi
 		[ -n "$TAG" ] || die "could not find a release of $REPO"
 	fi
@@ -140,7 +140,8 @@ if [ -n "$SKIP_VERIFY" ]; then
 	say "NOT verifying a signature (--skip-verify): checksums only"
 else
 	[ -f "$tmp/SHA256SUMS.sigstore.json" ] || die "no SHA256SUMS.sigstore.json: unsigned (a local build needs --skip-verify)"
-	curl -fsSL --retry 3 -o "$tmp/cosign" "https://github.com/sigstore/cosign/releases/download/$COSIGN_VERSION/cosign-linux-$ARCH"
+	curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 -o "$tmp/cosign" "https://github.com/sigstore/cosign/releases/download/$COSIGN_VERSION/cosign-linux-$ARCH" ||
+		die "could not download cosign $COSIGN_VERSION (network?); rerun"
 	echo "$COSIGN_SHA256  $tmp/cosign" | sha256sum -c --quiet - || die "cosign $COSIGN_VERSION download does not match its pinned sha256"
 	chmod +x "$tmp/cosign"
 	identity="https://github.com/$REPO/.github/workflows/release.yml@refs/tags/$TAG"
@@ -174,7 +175,8 @@ else
 	if [ "$(firecracker --version 2>/dev/null | head -1 | awk '{print $2}')" != "$FC_VERSION" ]; then
 		say "installing firecracker + jailer $FC_VERSION"
 		fc_tgz=firecracker-$FC_VERSION-$FC_ARCH.tgz
-		curl -fsSL --retry 3 -o "$tmp/$fc_tgz" "https://github.com/firecracker-microvm/firecracker/releases/download/$FC_VERSION/$fc_tgz"
+		curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 -o "$tmp/$fc_tgz" "https://github.com/firecracker-microvm/firecracker/releases/download/$FC_VERSION/$fc_tgz" ||
+			die "could not download $fc_tgz (network?); rerun, or --no-vm to skip vm isolation"
 		echo "$FC_SHA256  $tmp/$fc_tgz" | sha256sum -c --quiet - || die "$fc_tgz does not match its pinned sha256"
 		tar -xzf "$tmp/$fc_tgz" -C "$tmp"
 		install -m 0755 "$tmp/release-$FC_VERSION-$FC_ARCH/firecracker-$FC_VERSION-$FC_ARCH" "$PREFIX/bin/firecracker"
