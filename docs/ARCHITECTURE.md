@@ -715,6 +715,8 @@ filter, and scans at about 825 MB/s.
   After removing all of it the fingerprint equals the baseline. While a sandbox runs, it
   differs in every kind a sandbox touches. (nftables has no per-sandbox state, since one
   ruleset matches links by name prefix, but it is compared all the same.)
+- **Benchmarks** (M8-T2): `sudo make bench` writes `docs/BENCHMARKS.md`; `backend.NoEvents`
+  is the explicit "record nothing, observe nothing" sink that measures what recording costs.
 - **Fuzzing (`make fuzz`, `FUZZTIME`; CI runs 10 s per target).** These targets cover what
   qtd parses from a guest's agent:
   - `agentproto`: `FuzzReadFrame` (no frame over the limit; an oversized header fails before
