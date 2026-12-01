@@ -544,9 +544,69 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
   - PowerShell 5.1 pipes a byte-order mark and CRLF into `qt exec -i`; that comes from the
     shell, and Windows users should use a file or PowerShell 7.
 
-- [ ] **M7-T2 · Installers**
+- [x] **M7-T2 · Installers**
       Done when: `install.sh` for Ubuntu 22.04/24.04 and a WSL2 guide (nested virt, systemd);
       signed release binaries + checksums from a tag.
+
+  Done:
+  - `scripts/install.sh`:
+    - checks the system: Ubuntu 22.04/24.04, amd64/arm64, systemd, cgroup v2;
+    - installs apt dependencies and runsc from gVisor's signed repo;
+    - checks the signature (cosign pinned by sha256; the certificate identity must be the
+      release workflow at the exact tag), then the checksum;
+    - installs Firecracker (sha256 pinned) and the guest kernel when `/dev/kvm` exists;
+    - installs qt and qtd, adds the user to the group, starts qtd and waits until it answers.
+    Running it again upgrades in place, `--uninstall` removes it, and `--from DIR` (plus
+    `--skip-verify` for unsigned local builds) installs local archives.
+  - `scripts/dist.sh` / `make dist`: reproducible archives for linux amd64/arm64 (with the
+    guest kernel on amd64), the darwin and windows qt client, `install.sh` and `SHA256SUMS`.
+  - `release.yml`: on a `v*` tag it builds, signs keyless with Sigstore, self-verifies,
+    publishes, then installs the published release with `curl | sudo bash` on fresh Ubuntu
+    22.04 and 24.04.
+  - CI: shellcheck the scripts; `install.sh --from dist` on 22.04 and 24.04 on every push,
+    plus an upgrade and an uninstall.
+  - `docs/WSL2.md`: systemd, nested virtualization, `instanceIdleTimeout=-1`, installing, and
+    `qt.exe --host` from Windows. Its setting names are checked against Microsoft's WSL
+    configuration reference.
+
+  Proof:
+  - **Release [v0.1.0-rc.1](https://github.com/demotica2341-beep/Quaarant/releases/tag/v0.1.0-rc.1)**
+    (a pre-release, release run 46611172062, all green). It has 6 archives, `install.sh`,
+    `SHA256SUMS` and `SHA256SUMS.sigstore.json`.
+    - On fresh Ubuntu 22.04 and 24.04 runners, `curl …/install.sh | sudo bash` reported
+      "signature OK: SHA256SUMS signed by demotica2341-beep/Quaarant's release workflow at
+      v0.1.0-rc.1", then checksum OK, then installed Firecracker, then "isolation:
+      gvisor,vm".
+    - As the runner user in the group, gVisor ran (`4.19.0-gvisor`) and a Firecracker VM
+      ran (`6.18.65-qt`), on stock root-only `/dev/kvm`.
+  - **Independent check from this PC:**
+    - the signature verifies for the right identity and fails for another tag, for
+      `ci.yml`, and for an edited `SHA256SUMS`;
+    - every download matches `SHA256SUMS`;
+    - the released `install.sh` is byte-identical to the repo's;
+    - the pinned cosign sha256 matches the binary.
+  - **CI run 46610055152:** `install.sh --from dist` on ubuntu-22.04 and ubuntu-24.04 gives
+    gvisor and vm sandboxes; the upgrade and uninstall work.
+  - **Locally, WSL2 Ubuntu 24.04:**
+    - `make dist` is reproducible: two builds produced identical sha256;
+    - install from dist worked, both isolations ran as the `dev` user, and the existing
+      Firecracker v1.18.0 was kept;
+    - the installer refused a tampered archive, an unsigned build without `--skip-verify`,
+      `--skip-verify` on a download, and an unknown option.
+
+  Follow-ups:
+  - `releases/latest/download/install.sh` returns 404 until a stable (non-pre-release) tag
+    exists; the installer itself falls back to the newest pre-release (tested). Cut `v0.1.0`
+    in M8-T3.
+  - The arm64 installer path has not run on arm64 hardware (try ubuntu-24.04-arm runners),
+    and arm64 ships no guest kernel, so vm isolation is off there.
+  - Release binaries are built with the Go version in go.mod (1.26.0 on runners), so local
+    builds with a newer Go differ byte-for-byte. Pin a toolchain for releases if
+    cross-machine reproducibility is wanted.
+  - The darwin and windows clients are not OS code-signed (Gatekeeper, SmartScreen); there
+    is only the Sigstore signature over `SHA256SUMS`.
+  - No .deb or apt repository.
+  - The CI install job tests `--skip-verify` builds; the real signed path runs only on tags.
 
 ## M8 — Hardening, evals, release
 

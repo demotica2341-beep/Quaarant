@@ -643,6 +643,42 @@ filter, and scans at about 825 MB/s.
     never using more than 41 MiB (it streams, never buffers the whole file);
   - exec, events, report, fork, `diff A B`, snapshot, ls and rm all work remotely.
 
+## Releases and installation (M7-T2)
+
+- **`make dist VERSION=vX.Y.Z`** (`scripts/dist.sh`) builds reproducible archives: sorted tar
+  entries, owner 0, mtimes set to the commit time, `gzip -n`.
+  - `qt_<v>_linux_{amd64,arm64}.tar.gz`: qt, qtd, qt-agent and `qtd.service`, plus `vmlinux`
+    on amd64.
+  - `qt_<v>_darwin_*` and `qt_<v>_windows_amd64.zip`: the qt client, for `--host`.
+  - `install.sh` and `SHA256SUMS`.
+- **`.github/workflows/release.yml`** runs on a `v*` tag; a tag containing `-` makes a
+  pre-release.
+  - It builds, then signs `SHA256SUMS` with Sigstore keyless: the certificate says
+    `https://github.com/<repo>/.github/workflows/release.yml@refs/tags/<tag>`, and no key is
+    stored anywhere.
+  - It verifies that signature exactly as the installer will, then publishes.
+  - It then runs `curl …/install.sh | sudo bash` on fresh Ubuntu 22.04 and 24.04 runners
+    and starts gVisor and vm sandboxes as a group member.
+- **`scripts/install.sh`** (as root):
+  - checks the system: Ubuntu 22.04/24.04 (`--force` for others), amd64/arm64, systemd
+    (with WSL2-specific advice), cgroup v2;
+  - installs the apt dependencies (nftables, dmsetup, iproute2, util-linux, kmod) and runsc
+    from gVisor's signed apt repository;
+  - downloads the release, checks the `SHA256SUMS` signature (certificate identity pinned to
+    the exact tag) with a cosign binary whose sha256 is pinned in the script, then checks the
+    archive against `SHA256SUMS`;
+  - installs Firecracker and jailer (tarball sha256 pinned) and the guest kernel only when
+    `/dev/kvm` exists and `--no-vm` isn't given;
+  - installs the files, adds `$SUDO_USER` to the group, enables and restarts qtd, waits until
+    `qt ls` answers, and reports which isolations came up.
+
+  Running it again upgrades in place, and `--uninstall` keeps the data. `--from DIR` installs
+  local `make dist` output, with `--skip-verify` for unsigned builds; `--skip-verify` is
+  refused for downloads.
+- **WSL2:** see `docs/WSL2.md` for systemd, nested virtualization, `instanceIdleTimeout=-1`
+  (WSL otherwise stops the distribution 15 s after the last terminal closes, taking every
+  sandbox with it), and `qt.exe --host`.
+
 ## Package map
 
 | Package | Purpose | Arrives |
