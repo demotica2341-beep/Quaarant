@@ -38,7 +38,8 @@ mkdir -p "$src"
 tar -xJf "$tarball" -C "$src" --strip-components=1
 cd "$src"
 
-export ARCH KBUILD_BUILD_TIMESTAMP="$(date -u -d "@$EPOCH")" KBUILD_BUILD_USER=qt KBUILD_BUILD_HOST=quarantine \
+KBUILD_BUILD_TIMESTAMP=$(date -u -d "@$EPOCH")
+export ARCH KBUILD_BUILD_TIMESTAMP KBUILD_BUILD_USER=qt KBUILD_BUILD_HOST=quarantine \
 	KBUILD_BUILD_VERSION=1 SOURCE_DATE_EPOCH=$EPOCH LC_ALL=C TZ=UTC
 make -s tinyconfig
 scripts/kconfig/merge_config.sh -m -O . .config "$FRAGMENT" >/dev/null

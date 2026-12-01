@@ -25,6 +25,8 @@ jobs:
       - uses: golangci/golangci-lint-action@v8
         with:
           version: v2.15.0
+      - name: shellcheck the scripts
+        run: shellcheck scripts/*.sh
       - name: qt-agent stays stdlib-only
         run: make agent-deps
 
@@ -164,3 +166,45 @@ jobs:
           name: qt-linux-${{ matrix.arch }}
           path: bin/linux-${{ matrix.arch }}/
           if-no-files-found: error
+
+  install:
+    # The installer, end to end, on both supported Ubuntu releases: from archives built here
+    # (`make dist`, unsigned: --skip-verify), then sandboxes as a normal user in the group.
+    name: install.sh (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: cache the guest kernel
+        id: kernel
+        uses: actions/cache@v4
+        with:
+          path: bin/kernel
+          key: kernel-${{ hashFiles('kernel/**', 'scripts/build-kernel.sh') }}
+      - name: build the guest kernel
+        if: steps.kernel.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq flex bison bc libelf-dev libssl-dev
+          scripts/build-kernel.sh
+      - name: make dist
+        run: make dist VERSION=v0.0.0-ci
+      - name: install.sh --from dist
+        run: sudo bash scripts/install.sh --from dist --skip-verify --user "$USER"
+      - name: sandboxes as a member of the quarantine group (gvisor, vm)
+        run: |
+          sg quarantine -c 'qt run --rm alpine:3.22 -- sh -c "echo gvisor: \$(uname -r)"'
+          if [ -e /dev/kvm ]; then sg quarantine -c 'qt run --rm --isolation vm alpine:3.22 -- sh -c "echo vm: \$(uname -r)"'; fi
+          qtd --version
+      - name: run again (an upgrade in place), then uninstall
+        run: |
+          sudo bash scripts/install.sh --from dist --skip-verify
+          sudo bash scripts/install.sh --uninstall
+          ! command -v qtd
