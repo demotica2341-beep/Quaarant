@@ -38,7 +38,7 @@ build-linux: ## Build static linux/amd64 and linux/arm64 binaries into bin/linux
 		GOOS=linux GOARCH=$(a) CGO_ENABLED=0 $(GO) build $(GOFLAGS) -ldflags '$(LDFLAGS)' -o bin/linux-$(a)/$(b) ./cmd/$(b) &&)) true
 
 dist: ## Release archives + SHA256SUMS into dist/ (VERSION=vX.Y.Z; the release workflow signs them)
-	VERSION=$(VERSION) scripts/dist.sh
+	VERSION=$(VERSION) bash scripts/dist.sh
 
 kernel: ## Build the Firecracker guest kernel (bin/kernel/vmlinux-*-qt)
 	scripts/build-kernel.sh
