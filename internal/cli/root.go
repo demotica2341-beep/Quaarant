@@ -27,11 +27,13 @@ func newRoot(stdout, stderr io.Writer, g *globals) *cobra.Command {
 	root.SetOut(stdout)
 	root.SetErr(stderr)
 	root.PersistentFlags().StringVar(&g.socket, "socket", defaultSocket(), "qtd socket (env QT_SOCKET)")
+	root.PersistentFlags().StringVar(&g.host, "host", defaultHost(), "run on this remote qtd (qt remote add; env QT_HOST); \"local\" or empty: this machine")
+	g.stderr = stderr
 	root.AddCommand(
 		newVersionCommand(), newDoctorCommand(),
 		newRunCommand(g), newExecCommand(g), newShellCommand(g), newLsCommand(g), newRmCommand(g),
 		newCpCommand(g), newDiffCommand(g), newEventsCommand(g), newReportCommand(g),
-		newSnapshotCommand(g), newRestoreCommand(g), newForkCommand(g), newMCPCommand(g),
+		newSnapshotCommand(g), newRestoreCommand(g), newForkCommand(g), newMCPCommand(g), newRemoteCommand(g),
 	)
 	return root
 }

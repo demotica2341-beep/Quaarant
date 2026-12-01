@@ -5,7 +5,9 @@ After=local-fs.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/qtd
+# Extra flags, e.g. QTD_FLAGS="--listen :7443" for remote clients (qt remote add).
+EnvironmentFile=-/etc/default/qtd
+ExecStart=/usr/local/bin/qtd $QTD_FLAGS
 Restart=on-failure
 # /run/quarantine holds the socket and runsc state; keep it across restarts so running
 # sandboxes are picked up again (qtd recovers them through `runsc state`).

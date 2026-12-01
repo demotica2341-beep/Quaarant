@@ -87,7 +87,7 @@ func runVet(cmd *cobra.Command, g *globals, url string, argv []string, v vetFlag
 		return exitCodeError{code: 1}
 	}
 	if err != nil {
-		return friendly(err, g.socket)
+		return g.friendly(err)
 	}
 	switch res.Report.Verdict {
 	case report.Malicious:

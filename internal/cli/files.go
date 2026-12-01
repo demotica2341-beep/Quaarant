@@ -89,10 +89,10 @@ func copyIn(cmd *cobra.Command, g *globals, src, dst location, quiet bool) error
 	defer func() { _ = closer.Close() }()
 	stream, err := c.CopyIn(cmd.Context())
 	if err != nil {
-		return friendly(err, g.socket)
+		return g.friendly(err)
 	}
 	if err := stream.Send(&qtdv1.CopyInRequest{Msg: &qtdv1.CopyInRequest_Header_{Header: &qtdv1.CopyInRequest_Header{SandboxId: dst.sandbox, Dir: dst.path}}}); err != nil {
-		return friendly(err, g.socket)
+		return g.friendly(err)
 	}
 	buf := make([]byte, 256<<10)
 	for {
@@ -111,7 +111,7 @@ func copyIn(cmd *cobra.Command, g *globals, src, dst location, quiet bool) error
 	}
 	resp, err := stream.CloseAndRecv()
 	if err != nil {
-		return friendly(err, g.socket)
+		return g.friendly(err)
 	}
 	if !quiet {
 		fmt.Fprintf(cmd.ErrOrStderr(), "qt: copied %d entries (%s archive) into %s:%s\n", resp.GetFiles(), humanBytes(resp.GetBytes()), dst.sandbox, dst.path)
@@ -127,7 +127,7 @@ func copyOut(cmd *cobra.Command, g *globals, src, dst location, quiet bool) erro
 	defer func() { _ = closer.Close() }()
 	stream, err := c.CopyOut(cmd.Context(), &qtdv1.CopyOutRequest{SandboxId: src.sandbox, Path: src.path})
 	if err != nil {
-		return friendly(err, g.socket)
+		return g.friendly(err)
 	}
 	pr, pw := io.Pipe()
 	go func() {
@@ -138,7 +138,7 @@ func copyOut(cmd *cobra.Command, g *globals, src, dst location, quiet bool) erro
 				return
 			}
 			if err != nil {
-				_ = pw.CloseWithError(friendly(err, g.socket))
+				_ = pw.CloseWithError(g.friendly(err))
 				return
 			}
 			if _, err := pw.Write(msg.GetTarChunk()); err != nil {
@@ -254,7 +254,7 @@ func newDiffCommand(g *globals) *cobra.Command {
 			}
 			resp, err := c.Diff(cmd.Context(), req)
 			if err != nil {
-				return friendly(err, g.socket)
+				return g.friendly(err)
 			}
 			out := cmd.OutOrStdout()
 			if asJSON {

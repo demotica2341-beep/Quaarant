@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -14,10 +15,12 @@ import (
 	"golang.org/x/term"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
 	qtdv1 "github.com/demotica2341-beep/Quaarant/internal/api/qtd/v1"
+	"github.com/demotica2341-beep/Quaarant/internal/remote"
 )
 
 // DefaultSocket is where qtd listens; QT_SOCKET or --socket override it.
@@ -26,8 +29,39 @@ const DefaultSocket = "/run/quarantine/qtd.sock"
 // globals are flags shared by every command that talks to qtd.
 type globals struct {
 	socket string
+	host   string // a remote's name (qt remote add); "" or "local" is this machine's qtd
 	// dial is replaced in tests.
 	dial func(socket string) (qtdv1.SandboxServiceClient, io.Closer, error)
+	// remotes is qt's client config (nil: the default one).
+	remotes *remote.Config
+	stderr  io.Writer
+	told    bool
+}
+
+func defaultHost() string { return os.Getenv("QT_HOST") }
+
+func (g *globals) remote() bool { return g.host != "" && g.host != "local" }
+
+// target names where commands run, for messages.
+func (g *globals) target() string {
+	if !g.remote() {
+		return g.socket
+	}
+	if r, err := g.config().Get(g.host); err == nil {
+		return g.host + " (" + r.Addr + ")"
+	}
+	return g.host
+}
+
+func (g *globals) config() remote.Config {
+	if g.remotes != nil {
+		return *g.remotes
+	}
+	c, err := remote.DefaultConfig()
+	if err != nil {
+		return remote.Config{Dir: filepath.Join(os.TempDir(), "qt-config-unavailable")}
+	}
+	return c
 }
 
 func defaultSocket() string {
@@ -49,7 +83,30 @@ func dialSocket(socket string) (qtdv1.SandboxServiceClient, io.Closer, error) {
 }
 
 func (g *globals) client() (qtdv1.SandboxServiceClient, io.Closer, error) {
-	return g.dial(g.socket)
+	if !g.remote() {
+		return g.dial(g.socket)
+	}
+	cfg := g.config()
+	r, err := cfg.Get(g.host)
+	if err != nil {
+		return nil, nil, err
+	}
+	id, err := cfg.Identity()
+	if err != nil {
+		return nil, nil, err
+	}
+	conn, err := grpc.NewClient("passthrough:///"+r.Addr,
+		grpc.WithTransportCredentials(credentials.NewTLS(remote.ClientConfig(id, r.Fingerprint))),
+		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(16<<20)),
+	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("connect to %s: %w", g.target(), err)
+	}
+	if !g.told && g.stderr != nil { // where things run, once per command
+		fmt.Fprintf(g.stderr, "qt: on %s\n", g.target())
+		g.told = true
+	}
+	return qtdv1.NewSandboxServiceClient(conn), conn, nil
 }
 
 // exitCodeError makes qt exit with a sandboxed process's exit code without printing anything.
@@ -58,14 +115,17 @@ type exitCodeError struct{ code int }
 func (e exitCodeError) Error() string { return "exit status " + strconv.Itoa(e.code) }
 
 // friendly rewrites gRPC errors into something a user can act on.
-func friendly(err error, socket string) error {
+func (g *globals) friendly(err error) error {
 	st, ok := status.FromError(err)
 	if !ok {
 		return err
 	}
 	switch st.Code() {
 	case codes.Unavailable:
-		return fmt.Errorf("cannot reach qtd at %s: %s\n(is it running? `sudo systemctl start qtd`; are you root or in the quarantine group?)", socket, st.Message())
+		if g.remote() {
+			return fmt.Errorf("cannot reach qtd on %s: %s\n(is qtd running there with --listen? has it allowed this client? run `qt remote ls` here for the line to run there)", g.target(), st.Message())
+		}
+		return fmt.Errorf("cannot reach qtd at %s: %s\n(is it running? `sudo systemctl start qtd`; are you root or in the quarantine group?)", g.socket, st.Message())
 	case codes.NotFound, codes.InvalidArgument, codes.FailedPrecondition, codes.Unimplemented, codes.Internal:
 		return errors.New(st.Message())
 	}

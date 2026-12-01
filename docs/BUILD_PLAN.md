@@ -491,9 +491,58 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
 
 ## M7 — Remote backend
 
-- [ ] **M7-T1 · Remote qtd**
+- [x] **M7-T1 · Remote qtd**
       Done when: `qtd --listen` with mTLS; `qt remote add home-pc` pins the cert; every command
       works with `--host`; file copy streams; the CLI shows where things run.
+
+  Done:
+  - `internal/remote`:
+    - self-signed P-256 identities, compared by the SHA-256 of their public key;
+    - an allowed-clients file, re-read whenever it changes;
+    - TLS 1.3 server and client configs that check the peer in `VerifyConnection` (every
+      handshake, resumed ones too), with session tickets off on the server;
+    - `Probe` to read a server's key.
+  - qtd: `--listen ADDR` serves the API over TCP and mTLS beside the unix socket
+    (`QTD_FLAGS` in `/etc/default/qtd`). `qtd remote fingerprint|allow|revoke|ls`.
+  - qt:
+    - `qt remote add NAME HOST[:PORT]` pins the key (`--fingerprint`, a confirmation, or
+      `--yes`) and prints the `qtd remote allow` line to run on the server. `qt remote ls`
+      and `qt remote rm`.
+    - Global `--host` (`QT_HOST`, `local`). Remote commands print `qt: on NAME (addr)`, and
+      errors name the host.
+  - Python SDK: `Client(host=…)`.
+
+  Proof:
+  - `internal/remote` tests:
+    - an unknown client is refused, an allowed one admitted, and a revoked one refused at
+      its next connection;
+    - an impostor server is refused (`ErrServerMismatch`);
+    - no client certificate and TLS 1.2 are both refused;
+    - a revoked client can't come back through TLS session resumption.
+  - `TestCLIRemote`: a real qtd service over loopback TCP and mTLS.
+    - A wrong `--fingerprint` saves nothing; without a terminal nothing is added.
+    - Before being allowed the client can't get in, and is told why.
+    - After `qtd remote allow`: run, ls (also via `QT_HOST`), cp in and out.
+    - `--host local` overrides; after `qtd remote revoke` the client is refused; after
+      `qt remote rm` the host is unknown.
+  - Live, with `qt.exe` on Windows and the installed qtd in WSL2 with `--listen 127.0.0.1:7443`:
+    - refused before allow ("bad certificate", with a hint);
+    - after allow: gVisor `run --rm` 2.3 s, vm 5.8 s;
+    - a 512 MiB file copies in at 103 MiB/s and out at 56 MiB/s, byte-exact (SHA-256 checked
+      on both sides), with `qt.exe` peaking at 41 MiB;
+    - exec, events, report, fork 2, `diff A B`, snapshot and snapshot ls, ls and rm all
+      work;
+    - afterwards the client was revoked, `--listen` turned off, and nothing was left.
+
+  Follow-ups:
+  - Not tried across two real machines over a LAN; Windows to WSL2 crosses a NAT'd virtual
+    network, not loopback inside one OS.
+  - A remote client has full access, like the `quarantine` group. There are no per-client
+    sandbox owners or read-only clients.
+  - qtd doesn't log each RPC with the client's name, only the connection.
+  - `qt remote add` can't rotate a server key that changed; you have to `rm` and `add` again.
+  - PowerShell 5.1 pipes a byte-order mark and CRLF into `qt exec -i`; that comes from the
+    shell, and Windows users should use a file or PowerShell 7.
 
 - [ ] **M7-T2 · Installers**
       Done when: `install.sh` for Ubuntu 22.04/24.04 and a WSL2 guide (nested virt, systemd);

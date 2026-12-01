@@ -34,7 +34,8 @@ needs `make kernel` before `make install`, plus firecracker + jailer on PATH and
 `qt run alpine -- sh -c 'echo hi'` (or `--net=log`, `--net=allow:pypi.org,files.pythonhosted.org`), `qt run https://github.com/owner/repo` (vet a repo), `qt shell <id>`, `qt cp ./dir <id>:/work`, `qt diff <id>`,
 `qt events -f <id>`, `qt report <id>` (Claude with `ANTHROPIC_API_KEY`, else rules), `qt snapshot <id>`, `qt restore <snap>`,
 `qt fork <id> N`, `qt diff <a> <b>` (vm), `qt ls`, `qt rm <id>`, `qt mcp --root DIR` (agents; Python SDK in
-`sdk/python`, `make sdk-test`). Lint with
+`sdk/python`, `make sdk-test`), remote: `qtd --listen :7443` + `qtd remote allow FP --name N` there, `qt remote add NAME HOST`
+here, then `qt --host NAME <any command>` (or `QT_HOST`). Lint with
 `GOOS=windows` too: Windows must keep building.
 
 ## Invariants (security — do not break)

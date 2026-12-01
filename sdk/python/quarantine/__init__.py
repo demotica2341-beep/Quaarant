@@ -176,6 +176,8 @@ class Client:
     """A session with qtd through ``qt mcp``.
 
     root is the host directory exports may write under (default: the current directory).
+    host runs the sandboxes on a remote qtd added with `qt remote add` (default: QT_HOST, else
+    this machine).
     """
 
     def __init__(
@@ -184,9 +186,12 @@ class Client:
         *,
         root: Optional[str] = None,
         socket: Optional[str] = None,
+        host: Optional[str] = None,
         extra_args: Iterable[str] = (),
     ) -> None:
         argv = [qt] if isinstance(qt, str) else list(qt)
+        if host:  # a remote qtd (qt remote add); exports still land on this machine
+            argv += ["--host", host]
         if socket:
             argv += ["--socket", socket]
         argv += ["mcp", "--root", os.path.abspath(root or os.getcwd())]

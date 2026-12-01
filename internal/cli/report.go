@@ -41,7 +41,7 @@ func newReportCommand(g *globals) *cobra.Command {
 			defer func() { _ = closer.Close() }()
 			stream, err := c.Events(ctx, &qtdv1.EventsRequest{SandboxId: args[0]})
 			if err != nil {
-				return friendly(err, g.socket)
+				return g.friendly(err)
 			}
 			var evs []events.Event
 			for {
@@ -50,7 +50,7 @@ func newReportCommand(g *globals) *cobra.Command {
 					break
 				}
 				if err != nil {
-					return friendly(err, g.socket)
+					return g.friendly(err)
 				}
 				ev, err := events.Validate(m.GetEventJson()) // qtd validated it; so do we
 				if err != nil {

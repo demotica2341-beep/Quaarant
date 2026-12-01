@@ -29,7 +29,7 @@ with quarantine.Client(root="./scratch") as qt:          # exports may only land
 
 | | |
 |---|---|
-| `Client(qt="qt", root=".", socket=None)` | a session; `qt` may be a path or an argv list |
+| `Client(qt="qt", root=".", socket=None, host=None)` | a session; `qt` may be a path or an argv list; `host` is a remote qtd (`qt remote add`) |
 | `create(image, isolation, net, memory, labels)` | `isolation="gvisor"` or `"vm"`; `net` is `none`, `log` or `allow:a.com,b.org` |
 | `Sandbox.exec(cmd or argv, workdir, stdin, timeout)` | `ExecResult(exit_code, stdout, stderr, …_truncated)`; output is capped at 256 KiB per stream |
 | `write_file` / `read_file` / `list_dir` / `copy_in` | files into (8 MiB each) and out of (1 MiB) the sandbox |

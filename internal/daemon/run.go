@@ -83,6 +83,11 @@ func Listen(socket, group string, log *slog.Logger) (net.Listener, Authorizer, e
 func Serve(ctx context.Context, lis net.Listener, svc *Service, authorize Authorizer) error {
 	g := grpc.NewServer(grpc.Creds(PeerCredentials(authorize)), grpc.MaxRecvMsgSize(4<<20))
 	svc.Register(g)
+	return serveUntil(ctx, g, lis)
+}
+
+// serveUntil serves g on lis until ctx ends, then stops gracefully (10 s at most).
+func serveUntil(ctx context.Context, g *grpc.Server, lis net.Listener) error {
 	errc := make(chan error, 1)
 	go func() { errc <- g.Serve(lis) }()
 	select {
@@ -102,6 +107,9 @@ func Serve(ctx context.Context, lis net.Listener, svc *Service, authorize Author
 
 // Main is qtd's entry point; it returns the process exit code.
 func Main(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "remote" {
+		return remoteMain(args[1:], stdout, stderr)
+	}
 	fl := flag.NewFlagSet("qtd", flag.ContinueOnError)
 	fl.SetOutput(stderr)
 	var (
@@ -118,6 +126,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		vmKernel     = fl.String("vm-kernel", "/usr/local/lib/quarantine/vmlinux", "guest kernel for vm isolation (scripts/build-kernel.sh)")
 		fcState      = fl.String("vm-state", "/run/quarantine/fc", "vm backend state directory")
 		netPool      = fl.String("net-pool", netpol.DefaultPool.String(), "IPv4 range for sandbox links (/30 each; must not overlap a host route)")
+		listen       = fl.String("listen", "", "also serve over TCP with mutual TLS on this address (e.g. :7443); allow clients with `qtd remote allow`")
 		debug        = fl.Bool("debug", false, "debug logging")
 	)
 	if err := fl.Parse(args); err != nil {
@@ -135,7 +144,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	cfg := runConfig{
 		socket: *socket, dataDir: *dataDir, group: *group, runsc: *runsc, runscRoot: *runscRoot, agent: *agent,
 		cgroupParent: *cgroupParent, firecracker: *fc, jailer: *jailer, vmKernel: *vmKernel, fcState: *fcState,
-		netPool: *netPool,
+		netPool: *netPool, listen: *listen,
 	}
 	if err := run(log, cfg); err != nil {
 		log.Error("qtd failed", "err", err)
@@ -146,7 +155,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 
 type runConfig struct {
 	socket, dataDir, group, runsc, runscRoot, agent, cgroupParent string
-	firecracker, jailer, vmKernel, fcState, netPool               string
+	firecracker, jailer, vmKernel, fcState, netPool, listen       string
 }
 
 func run(log *slog.Logger, c runConfig) error {
@@ -195,7 +204,29 @@ func run(log *slog.Logger, c runConfig) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
 	log.Info("qtd listening", "socket", socket, "data_dir", dataDir, "version", version.Get().Version)
-	return Serve(ctx, lis, svc, authorize)
+	if c.listen == "" {
+		return Serve(ctx, lis, svc, authorize)
+	}
+	tlsCfg, fp, err := RemoteTLS(dataDir, log)
+	if err != nil {
+		_ = lis.Close()
+		return fmt.Errorf("remote identity: %w", err)
+	}
+	tcp, err := net.Listen("tcp", c.listen)
+	if err != nil {
+		_ = lis.Close()
+		return fmt.Errorf("listen on %s: %w", c.listen, err)
+	}
+	log.Info("qtd listening for remote clients (mutual TLS)", "addr", tcp.Addr().String(), "fingerprint", fp)
+	errc := make(chan error, 2)
+	go func() { errc <- Serve(ctx, lis, svc, authorize) }()
+	go func() { errc <- ServeTLS(ctx, tcp, svc, tlsCfg) }()
+	err = <-errc
+	stop() // one ended: stop the other
+	if err2 := <-errc; err == nil {
+		err = err2
+	}
+	return err
 }
 
 func findAgent(flagValue string) (string, error) {
