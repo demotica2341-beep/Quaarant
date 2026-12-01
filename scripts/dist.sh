@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Build the release archives into dist/ (make dist VERSION=v1.2.3):
 #
-#   qt_<ver>_linux_<arch>.tar.gz   qt, qtd, qt-agent, qtd.service (+ vmlinux on amd64 if built)
-#   qt_<ver>_darwin_<arch>.tar.gz  qt (a client for --host)
-#   qt_<ver>_windows_amd64.zip     qt.exe (a client for --host)
+#   qt_<ver>_linux_<arch>.tar.gz   qt, qtd, qt-agent, qtd.service, LICENSE (+ vmlinux on amd64 if built)
+#   qt_<ver>_darwin_<arch>.tar.gz  qt (a client for --host), LICENSE
+#   qt_<ver>_windows_amd64.zip     qt.exe (a client for --host), LICENSE
 #   install.sh                     the installer, for `curl ... | sudo bash`
 #   SHA256SUMS                     of all of the above (the release workflow signs it)
 #
@@ -29,6 +29,7 @@ build() { # GOOS GOARCH OUTDIR BINARY...
 	local os=$1 arch=$2 dir=$3
 	shift 3
 	mkdir -p "$dir"
+	cp LICENSE "$dir/"
 	for b in "$@"; do
 		local ext=""
 		[ "$os" = windows ] && ext=.exe
@@ -65,8 +66,8 @@ for arch in amd64 arm64; do
 done
 d=$stage/windows-amd64
 build windows amd64 "$d" qt
-touch -d "@$EPOCH" "$d/qt.exe"
-(cd "$d" && python3 -m zipfile -c "$OUT/qt_${VERSION}_windows_amd64.zip" qt.exe) # python3: on every Ubuntu, unlike zip
+touch -d "@$EPOCH" "$d/qt.exe" "$d/LICENSE"
+(cd "$d" && python3 -m zipfile -c "$OUT/qt_${VERSION}_windows_amd64.zip" LICENSE qt.exe) # python3: on every Ubuntu, unlike zip
 
 cp scripts/install.sh "$OUT/install.sh"
 (cd "$OUT" && sha256sum -- * >SHA256SUMS)
