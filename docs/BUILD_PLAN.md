@@ -703,6 +703,50 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
     watchers, so the vm figure is the host side only.
   - The causes of the snapshot and fork tails aren't isolated.
   - gRPC (qtd) overhead isn't in these numbers; they are backend-direct.
-- [ ] **M8-T3 · Docs + demo**: README, SECURITY.md (threat model, what each isolation level
+- [x] **M8-T3 · Docs + demo**: README, SECURITY.md (threat model, what each isolation level
       does and doesn't stop), a 90 s video: `qt run` an evil repo → report catches the honeytoken
       leaving → fork an agent 3 ways.
+
+  Done:
+  - `README.md`: what qt is, the demo, install, usage, agents (MCP, SDK), remote use,
+    test/benchmark highlights, and links to the docs.
+  - `SECURITY.md`:
+    - how to report (GitHub private vulnerability reporting, now enabled on the repo);
+    - the threat model: the attacker, what's protected, what's trusted, what's never trusted;
+    - a table of what gVisor and vm each stop and don't, plus the shared in-sandbox layers
+      and what neither stops;
+    - what each `--net` mode reaches and doesn't stop;
+    - what a report can and can't tell you (clean ≠ safe, evidence, prompt injection,
+      honeytokens, guest claims);
+    - export approval, remote mTLS, how it's tested, and known limitations.
+  - The demo, a 41.8 s real recording (`docs/demo/demo.cast`, rendered to
+    `docs/demo/demo.svg`, shown in the README):
+    1. `cat` the evil `install.sh`;
+    2. `qt run --net=log ./exfil-aws-http` gives **MALICIOUS**, "a planted credential left the
+       sandbox: aws_credentials → example.com", citing events;
+    3. `fix_three_ways.py` forks a microVM 3 ways (PASS for one fix, fail for two), the export
+       question is answered `y` on screen, and the fixed `median` arrives on the host.
+    `scripts/record-demo.py` types into a real bash on a pty against the installed qtd, and
+    `scripts/cast2svg.py` (stdlib) renders the animated SVG; `make demo` does both.
+  - `qt run ./DIR` vets a local checkout (needed by the demo; `vet.Options.LocalDir` existed).
+    Symlinks are copied as links, so they resolve inside the sandbox, never on the host.
+  - Fixed: at WSL boot qtd started before `/dev/kvm` existed and stayed without vm isolation
+    until restarted. It now polls for `/dev/kvm` and adds the backend when it appears
+    (`Service.AddBackend`).
+
+  Proof:
+  - The recording's text checked frame by frame: the MALICIOUS report with its evidence ids,
+    the `[y/N] y` export, and the fixed file. The SVG is 190 KiB, 303 frames, valid XML.
+  - `qt run --net=log ./exfil-aws-http`: MALICIOUS in 2.9 s, exit 3. With `--net=none`:
+    SUSPICIOUS (the credentials read), exit 2. A missing dir gives "not a directory".
+    `TestIsLocalRepo` checks image names still go to the image path.
+  - Late `/dev/kvm` on the installed qtd: with the device renamed away, qtd logged "vm
+    isolation unavailable"; 29 ms after it was put back, "backend ready (after /dev/kvm
+    appeared)", and a vm ran (`6.18.65-qt`). `TestAddBackendLate` covers the service side.
+
+  Not done as specified:
+  - The demo is an animated terminal recording (SVG, plays inline on GitHub), not an MP4.
+    Rendering video needed a third-party renderer binary, which wasn't allowed to be
+    downloaded and run here.
+  - It is 42 s, not 90.
+  - There is no narration; the on-screen `#` comments carry it.

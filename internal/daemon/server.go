@@ -60,7 +60,8 @@ type Service struct {
 
 	opts     Options
 	reg      *registry
-	backends map[backend.Isolation]backend.Backend
+	bmu      sync.RWMutex
+	backends map[backend.Isolation]backend.Backend // by bmu: a backend may arrive late (AddBackend)
 	log      *slog.Logger
 	locks    sync.Map // sandbox id -> *sync.Mutex (create/destroy are serialized per id)
 	logs     sync.Map // sandbox id -> *eventLog
@@ -162,7 +163,7 @@ func (s *Service) Create(ctx context.Context, req *qtdv1.CreateRequest) (*qtdv1.
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
-	be, ok := s.backends[iso]
+	be, ok := s.backendOf(iso)
 	if !ok {
 		return nil, status.Errorf(codes.FailedPrecondition, "isolation %q is not available on this host (see `qt doctor`)", iso)
 	}
@@ -318,7 +319,7 @@ func (s *Service) backendFor(id string) (*record, backend.Backend, error) {
 	if !ok {
 		return nil, nil, status.Errorf(codes.NotFound, "no sandbox %s", id)
 	}
-	be, ok := s.backends[rec.Isolation]
+	be, ok := s.backendOf(rec.Isolation)
 	if !ok {
 		return nil, nil, status.Errorf(codes.FailedPrecondition, "sandbox %s uses isolation %q, which is not available", id, rec.Isolation)
 	}
@@ -328,7 +329,7 @@ func (s *Service) backendFor(id string) (*record, backend.Backend, error) {
 func (s *Service) toProto(ctx context.Context, rec *record) *qtdv1.Sandbox {
 	st := qtdv1.SandboxState_SANDBOX_STATE_STOPPED
 	var caps []qtdv1.Capability
-	if be, ok := s.backends[rec.Isolation]; ok {
+	if be, ok := s.backendOf(rec.Isolation); ok {
 		if info, err := be.Info(ctx, rec.ID); err == nil {
 			switch info.State {
 			case backend.StateCreated:
@@ -405,12 +406,12 @@ func (s *Service) Destroy(ctx context.Context, req *qtdv1.DestroyRequest) (*qtdv
 	rec, known := s.reg.get(id)
 	var errs []error
 	if known {
-		if be, ok := s.backends[rec.Isolation]; ok {
+		if be, ok := s.backendOf(rec.Isolation); ok {
 			errs = append(errs, be.Destroy(ctx, id))
 		}
 	} else {
 		// Unknown to the registry (e.g. a half-created sandbox): ask every backend.
-		for _, be := range s.backends {
+		for _, be := range s.allBackends() {
 			errs = append(errs, be.Destroy(ctx, id))
 		}
 	}
@@ -559,4 +560,34 @@ func envValue(env []string, key string) string {
 		}
 	}
 	return ""
+}
+
+// backendOf returns the backend for an isolation level, if this qtd has it.
+func (s *Service) backendOf(iso backend.Isolation) (backend.Backend, bool) {
+	s.bmu.RLock()
+	defer s.bmu.RUnlock()
+	b, ok := s.backends[iso]
+	return b, ok
+}
+
+func (s *Service) allBackends() []backend.Backend {
+	s.bmu.RLock()
+	defer s.bmu.RUnlock()
+	out := make([]backend.Backend, 0, len(s.backends))
+	for _, b := range s.backends {
+		out = append(out, b)
+	}
+	return out
+}
+
+// AddBackend makes an isolation level available after start (e.g. /dev/kvm appearing late at
+// boot, as it does in WSL2). An existing backend for the same level is kept.
+func (s *Service) AddBackend(b backend.Backend) bool {
+	s.bmu.Lock()
+	defer s.bmu.Unlock()
+	if _, ok := s.backends[b.Name()]; ok {
+		return false
+	}
+	s.backends[b.Name()] = b
+	return true
 }

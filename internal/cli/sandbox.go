@@ -27,7 +27,7 @@ func newRunCommand(g *globals) *cobra.Command {
 		vf                                        vetFlags
 	)
 	cmd := &cobra.Command{
-		Use:   "run [flags] IMAGE|GIT-URL [--] [COMMAND [ARG...]]",
+		Use:   "run [flags] IMAGE|GIT-URL|./DIR [--] [COMMAND [ARG...]]",
 		Short: "Create a sandbox from an image and run a command in it",
 		Long: "run pulls IMAGE, starts a fresh sandbox (gVisor by default, non-root, no network) and runs\n" +
 			"COMMAND in it, exiting with the command's status. The sandbox is kept for inspection\n" +
@@ -36,7 +36,7 @@ func newRunCommand(g *globals) *cobra.Command {
 		Args:    cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			img, argv := splitCommand(args)
-			if vet.IsGitURL(img) {
+			if vet.IsGitURL(img) || isLocalRepo(img) {
 				return runVet(cmd, g, img, argv, vf, isolation, net, memory, cpus, pids, rm)
 			}
 			if len(argv) == 0 {

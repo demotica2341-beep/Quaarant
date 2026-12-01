@@ -27,6 +27,7 @@ make agent-deps   # fails if qt-agent links anything outside stdlib + internal/
 make check        # everything CI runs
 make fuzz         # fuzz what qtd parses from a guest (FUZZTIME=30s per target)
 sudo make bench   # benchmarks -> docs/BENCHMARKS.md (boot, exec, snapshot, restore, fork, cost of recording)
+make demo         # re-record docs/demo/demo.{cast,svg} (README's demo) against the installed qtd
 make dist VERSION=vX.Y.Z   # release archives + SHA256SUMS in dist/; a pushed v* tag builds, signs and publishes (release.yml)
 sudo make itest   # unit + integration tests (QT_ITEST=1; need root, runsc, network) — skipped otherwise
 make build && sudo make install   # qt, qtd → /usr/local/bin, qt-agent → /usr/local/lib/quarantine, systemd unit
@@ -34,7 +35,7 @@ make build && sudo make install   # qt, qtd → /usr/local/bin, qt-agent → /us
 
 Manual run: `sudo systemctl enable --now qtd`, be in the `quarantine` group (vm isolation also
 needs `make kernel` before `make install`, plus firecracker + jailer on PATH and /dev/kvm), then
-`qt run alpine -- sh -c 'echo hi'` (or `--net=log`, `--net=allow:pypi.org,files.pythonhosted.org`), `qt run https://github.com/owner/repo` (vet a repo), `qt shell <id>`, `qt cp ./dir <id>:/work`, `qt diff <id>`,
+`qt run alpine -- sh -c 'echo hi'` (or `--net=log`, `--net=allow:pypi.org,files.pythonhosted.org`), `qt run https://github.com/owner/repo` or `qt run ./dir` (vet a repo), `qt shell <id>`, `qt cp ./dir <id>:/work`, `qt diff <id>`,
 `qt events -f <id>`, `qt report <id>` (Claude with `ANTHROPIC_API_KEY`, else rules), `qt snapshot <id>`, `qt restore <snap>`,
 `qt fork <id> N`, `qt diff <a> <b>` (vm), `qt ls`, `qt rm <id>`, `qt mcp --root DIR` (agents; Python SDK in
 `sdk/python`, `make sdk-test`), remote: `qtd --listen :7443` + `qtd remote allow FP --name N` there, `qt remote add NAME HOST`

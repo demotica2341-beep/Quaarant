@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -30,16 +31,30 @@ const (
 
 // runVet is `qt run <git-url> [-- COMMAND]`: clone in a sandbox, plan, approve, run, report.
 func runVet(cmd *cobra.Command, g *globals, url string, argv []string, v vetFlags, isolation, net, memory string, cpus float64, pids int, rm bool) error {
-	repo, err := vet.ParseRepo(url)
-	if err != nil {
-		return err
+	var repo vet.Repo
+	local := ""
+	if isLocalRepo(url) {
+		abs, err := filepath.Abs(url)
+		if err != nil {
+			return err
+		}
+		if fi, err := os.Stat(abs); err != nil || !fi.IsDir() {
+			return fmt.Errorf("%s: not a directory", url)
+		}
+		// Copied in as it is: symlinks stay links (resolved inside the sandbox, never here).
+		local, repo = abs, vet.Repo{URL: "file://" + abs, Host: "local", Name: filepath.Base(abs)}
+	} else {
+		var err error
+		if repo, err = vet.ParseRepo(url); err != nil {
+			return err
+		}
 	}
 	req, err := createRequest("x", isolation, net, "", memory, cpus, pids, nil)
 	if err != nil {
 		return err
 	}
 	o := vet.Options{
-		Repo: repo, Isolation: req.GetIsolation(), Limits: req.GetLimits(), Command: argv, Timeout: v.timeout,
+		Repo: repo, LocalDir: local, Isolation: req.GetIsolation(), Limits: req.GetLimits(), Command: argv, Timeout: v.timeout,
 		Out: cmd.OutOrStdout(), Err: cmd.ErrOrStderr(),
 	}
 	if cmd.Flags().Changed("net") { // --net overrides the plan's policy
@@ -96,4 +111,10 @@ func runVet(cmd *cobra.Command, g *globals, url string, argv []string, v vetFlag
 		return exitCodeError{code: exitSuspicious}
 	}
 	return nil
+}
+
+// isLocalRepo: ./dir, ../dir, /abs/dir or . vet a local checkout (an image name never starts so).
+func isLocalRepo(s string) bool {
+	return s == "." || s == ".." || strings.HasPrefix(s, "./") || strings.HasPrefix(s, "../") || strings.HasPrefix(s, "/") ||
+		strings.HasPrefix(s, `.\`) || strings.HasPrefix(s, `..\`) || filepath.IsAbs(s)
 }

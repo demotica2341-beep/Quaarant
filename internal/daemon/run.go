@@ -16,6 +16,7 @@ import (
 	"os/user"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -178,11 +179,14 @@ func run(log *slog.Logger, c runConfig) error {
 		backends = append(backends, b)
 		log.Info("backend ready", "isolation", b.Name(), "runsc", path, "agent", agentPath)
 	}
+	kvmLate := false
 	if b, why := vmBackend(c, agentPath, log); b != nil {
 		backends = append(backends, b)
 		log.Info("backend ready", "isolation", b.Name(), "kernel", c.vmKernel)
 	} else {
 		log.Warn("vm isolation unavailable", "reason", why)
+		// In WSL2 (and on some hosts) /dev/kvm appears only after qtd has started at boot.
+		kvmLate = strings.HasPrefix(why, "/dev/kvm")
 	}
 	nm, err := netManager(c, log)
 	if err != nil {
@@ -203,6 +207,9 @@ func run(log *slog.Logger, c runConfig) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
+	if kvmLate {
+		go watchKVM(ctx, c, agentPath, svc, log)
+	}
 	log.Info("qtd listening", "socket", socket, "data_dir", dataDir, "version", version.Get().Version)
 	if c.listen == "" {
 		return Serve(ctx, lis, svc, authorize)
@@ -297,4 +304,31 @@ func netManager(c runConfig, log *slog.Logger) (*netpol.Manager, error) {
 	}
 	log.Info("sandbox networking ready", "pool", pool)
 	return m, nil
+}
+
+// watchKVM adds vm isolation once /dev/kvm appears (polling for up to 10 minutes): systemd may
+// start qtd before the device exists, as WSL2 does at boot.
+func watchKVM(ctx context.Context, c runConfig, agentPath string, svc *Service, log *slog.Logger) {
+	for range 300 {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(2 * time.Second):
+		}
+		if _, err := os.Stat("/dev/kvm"); err != nil {
+			continue
+		}
+		b, why := vmBackend(c, agentPath, log)
+		if b == nil {
+			if !strings.HasPrefix(why, "/dev/kvm") {
+				log.Warn("vm isolation unavailable", "reason", why)
+				return
+			}
+			continue
+		}
+		if svc.AddBackend(b) {
+			log.Info("backend ready (after /dev/kvm appeared)", "isolation", b.Name(), "kernel", c.vmKernel)
+		}
+		return
+	}
 }

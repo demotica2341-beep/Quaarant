@@ -156,7 +156,7 @@ func (s *Service) DeleteSnapshot(ctx context.Context, req *qtdv1.DeleteSnapshotR
 
 func (s *Service) deleteSnapshotFiles(ctx context.Context, r *snapRecord) error {
 	dir := s.snapshotDir(r.ID)
-	if be, ok := s.backends[r.Isolation]; ok {
+	if be, ok := s.backendOf(r.Isolation); ok {
 		if d, ok := be.(backend.SnapshotDeleter); ok {
 			return d.DeleteSnapshot(ctx, r.ref(dir))
 		}
@@ -249,7 +249,7 @@ func (s *Service) Restore(ctx context.Context, req *qtdv1.RestoreRequest) (*qtdv
 	if err := validateLabels(req.GetLabels()); err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
-	be, ok := s.backends[sr.Isolation]
+	be, ok := s.backendOf(sr.Isolation)
 	if !ok {
 		return nil, status.Errorf(codes.FailedPrecondition, "isolation %q is not available on this host", sr.Isolation)
 	}

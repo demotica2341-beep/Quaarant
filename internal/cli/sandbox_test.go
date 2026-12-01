@@ -88,3 +88,15 @@ func TestParseNet(t *testing.T) {
 		}
 	}
 }
+
+func TestIsLocalRepo(t *testing.T) {
+	for s, want := range map[string]bool{
+		"./repo": true, "../repo": true, "/abs/repo": true, ".": true, "..": true,
+		"alpine": false, "alpine:3.22": false, "ghcr.io/owner/img:tag": false, "python:3.13-slim": false,
+		"https://github.com/owner/repo": false, "repo": false, // a bare name is an image
+	} {
+		if got := isLocalRepo(s); got != want {
+			t.Errorf("isLocalRepo(%q) = %v, want %v", s, got, want)
+		}
+	}
+}

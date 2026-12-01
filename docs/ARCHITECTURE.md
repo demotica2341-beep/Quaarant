@@ -116,6 +116,12 @@ The two backends share integration tests, so the same command behaves the same o
 - qt boots from a `--config-file`, not the Firecracker Go SDK (no API calls are needed, and
   the SDK would add about 30 modules).
 
+- **`/dev/kvm` late at boot** (found in M8-T3). systemd can start qtd before `/dev/kvm` exists,
+  as WSL2 does at boot, and qtd used to decide about vm isolation once, at start. Now, if
+  `/dev/kvm` is what's missing, qtd polls for it (every 2 s, up to 10 minutes) and adds the vm
+  backend when it appears (`Service.AddBackend`, behind a lock), logging "backend ready (after
+  /dev/kvm appeared)". Checked by renaming `/dev/kvm` away, restarting qtd and putting it
+  back: the backend came up 29 ms later and a vm ran.
 ### vm fast start (M2-T2)
 
 - **Golden snapshot.** The first sandbox of an image and VM shape boots a VM normally, waits
@@ -433,7 +439,8 @@ never without rules.
 
 ## Vetting a repository (M5-T1)
 
-`qt run [--yes] [--offline] <git-url> [-- COMMAND]` (`internal/vet`) drives qtd's API from
+`qt run [--yes] [--offline] <git-url>|./DIR [-- COMMAND]` (`internal/vet`; `./DIR`, `../DIR` or `/DIR` vets a local
+checkout, copied in with symlinks kept as links, M8-T3) drives qtd's API from
 the CLI:
 
 1. **Clone in a sandbox.** A throwaway `alpine/git:v2.49.1` sandbox with `--net=allow:<git
