@@ -234,20 +234,27 @@ func (b *Backend) Create(ctx context.Context, s backend.Spec) (err error) {
 		return fmt.Errorf("gvisor: init log: %w", err)
 	}
 	defer func() { _ = logf.Close() }()
-	// Observation starts before runsc create, so nothing in the sandbox runs unobserved.
-	obs, err := startObserver(s, b.cfg.Logger)
-	if err != nil {
-		return fmt.Errorf("gvisor: %w", err)
+	// Observation starts before runsc create, so nothing in the sandbox runs unobserved. With
+	// backend.NoEvents (only benchmarks, measuring what recording costs) there is none.
+	args := []string{bx.meta.networkFlag()}
+	var obs *observer
+	if s.Events != backend.NoEvents {
+		if obs, err = startObserver(s, b.cfg.Logger); err != nil {
+			return fmt.Errorf("gvisor: %w", err)
+		}
+		bx.obs = obs
+		args = append(args, "--pod-init-config="+obs.traceConfig)
 	}
-	bx.obs = obs
-	c := b.cmd(bx.meta.networkFlag(), "--pod-init-config="+obs.traceConfig, "create", "--bundle", bundleDir(s.Workspace), containerID(s.ID))
+	c := b.cmd(append(args, "create", "--bundle", bundleDir(s.Workspace), containerID(s.ID))...)
 	c.Stdout, c.Stderr = logf, logf
 	if err := runWithContext(ctx, c); err != nil {
 		log, _ := os.ReadFile(filepath.Join(s.Workspace, "init.log"))
 		return fmt.Errorf("gvisor: runsc create: %w: %s", err, tail(log))
 	}
-	if err := obs.ready(); err != nil {
-		return fmt.Errorf("gvisor: runtime monitoring: %w", err)
+	if obs != nil {
+		if err := obs.ready(); err != nil {
+			return fmt.Errorf("gvisor: runtime monitoring: %w", err)
+		}
 	}
 	return nil
 }

@@ -27,7 +27,7 @@ PROTO_GO_TOOLCHAIN         := go1.27.4
 
 PREFIX ?= /usr/local
 
-.PHONY: build build-linux dist kernel test sdk-test fuzz itest vet lint fmt tidy proto proto-check proto-lint tools agent-deps check install uninstall clean help
+.PHONY: build build-linux dist kernel test sdk-test fuzz bench itest vet lint fmt tidy proto proto-check proto-lint tools agent-deps check install uninstall clean help
 
 build: ## Build all binaries for the host into bin/
 	@mkdir -p bin
@@ -51,6 +51,9 @@ sdk-test: ## Run the Python SDK unit tests (stdlib only)
 
 fuzz: ## Fuzz what qtd parses from a guest (FUZZTIME=30s each)
 	bash scripts/fuzz.sh
+
+bench: ## Benchmarks into docs/BENCHMARKS.md (as root, with runsc; vm rows need KVM): sudo make bench
+	QT_ITEST=1 QT_BENCH=1 QT_BENCH_OUT=$(CURDIR)/docs/BENCHMARKS.md $(GO) test -count=1 -timeout 30m -run TestITestBenchmarks -v ./internal/daemon/ 2>&1 | grep -E "^(=== RUN|--- |ok|FAIL)|bench_itest" ; exit $${PIPESTATUS[0]}
 
 itest: ## Run integration tests too (as root, with runsc and network): sudo make itest
 	QT_ITEST=1 $(GO) test -count=1 -v ./... 2>&1 | grep -E '^(=== RUN|--- |ok|FAIL|PASS|panic)|_test\.go' ; exit $${PIPESTATUS[0]}
