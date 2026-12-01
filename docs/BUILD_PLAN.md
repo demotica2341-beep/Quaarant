@@ -417,6 +417,15 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
   - Open TCP connections don't survive into a child (its address changed). DHCP-less
     guests are fine; anything caching the old IP is not.
   - Snapshots are not counted against any quota, and `qt ls` doesn't show parent ids.
+  - Flakes seen once in CI run 46612794719, on a docs-only commit; the same code passed in the
+    runs before and after it:
+    - `TestITestVMEvents` missed the guest's `write` event for `/tmp/f` (fanotify);
+    - `TestITestSnapshotFork` found 3 thin volumes left over ("1 before, 4 after").
+    Neither reproduced locally in 6 runs, 3 of them pinned to one CPU. The test now reports
+    every Destroy/DeleteSnapshot error and the leaked `dmsetup` names, so the next occurrence
+    will say whether `dmsetup remove` gave up on a busy device (e.g. udev probing on the
+    runner). Leaving volumes behind would break invariant 7, so fix it once the cause is
+    known.
 
   Fixed after merge, when M6-T2's example agent exercised forks harder (branch
   `m6-t1-fix-restore-reset`):
