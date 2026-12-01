@@ -186,11 +186,16 @@ func TestITestSnapshotFork(t *testing.T) {
 	})
 
 	for _, id := range []string{"restored", "kid0", "kid1", "kid2", "fromdisk", "parent"} {
-		_ = v.B.Destroy(ctx, id)
+		if err := v.B.Destroy(ctx, id); err != nil {
+			t.Errorf("destroy %s: %v", id, err)
+		}
 	}
-	_ = v.B.DeleteSnapshot(ctx, ref)
+	if err := v.B.DeleteSnapshot(ctx, ref); err != nil {
+		t.Errorf("delete snapshot: %v", err)
+	}
 	if after := thinVolumes(t); after > before {
-		t.Errorf("thin volumes: %d before, %d after", before, after)
+		out, _ := exec.Command("dmsetup", "ls").Output()
+		t.Errorf("thin volumes: %d before, %d after; dmsetup ls:\n%s", before, after, out)
 	}
 }
 
