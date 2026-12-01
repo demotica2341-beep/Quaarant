@@ -595,3 +595,21 @@ func TestEventsRPC(t *testing.T) {
 		t.Fatal("follow did not end when the sandbox was removed")
 	}
 }
+
+// A backend can arrive after start (vm, once /dev/kvm appears late at boot).
+func TestAddBackendLate(t *testing.T) {
+	h := newHarness(t, backend.CapPTY, nil)
+	req := &qtdv1.CreateRequest{Image: "alpine", Isolation: qtdv1.Isolation_ISOLATION_VM}
+	if _, err := h.client.Create(context.Background(), req); err == nil || !strings.Contains(err.Error(), "not available") {
+		t.Fatalf("vm before it arrived: %v", err)
+	}
+	vm := fake.New(backend.IsolationVM, backend.CapPTY)
+	if !h.svc.AddBackend(vm) || h.svc.AddBackend(fake.New(backend.IsolationVM, 0)) {
+		t.Fatal("AddBackend: the first vm backend is added, a second one is not")
+	}
+	// Found now: it fails one step later, on the disk image this test store can't build.
+	_, err := h.client.Create(context.Background(), req)
+	if err == nil || strings.Contains(err.Error(), "not available") || !strings.Contains(err.Error(), "disk image") {
+		t.Fatalf("vm after it arrived: %v", err)
+	}
+}
