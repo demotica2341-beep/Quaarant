@@ -33,7 +33,7 @@ func newSnapshotCommand(g *globals) *cobra.Command {
 			defer func() { _ = closer.Close() }()
 			resp, err := c.Snapshot(cmd.Context(), &qtdv1.SnapshotRequest{SandboxId: args[0], Name: name, IncludeMemory: !noMemory})
 			if err != nil {
-				return friendly(err, g.socket)
+				return g.friendly(err)
 			}
 			fmt.Fprintln(cmd.OutOrStdout(), resp.GetSnapshotId())
 			return nil
@@ -53,7 +53,7 @@ func newSnapshotCommand(g *globals) *cobra.Command {
 			defer func() { _ = closer.Close() }()
 			resp, err := c.ListSnapshots(cmd.Context(), &qtdv1.ListSnapshotsRequest{})
 			if err != nil {
-				return friendly(err, g.socket)
+				return g.friendly(err)
 			}
 			tw := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 4, 2, ' ', 0)
 			fmt.Fprintln(tw, "ID\tNAME\tFROM\tIMAGE\tMEMORY\tSIZE\tCREATED")
@@ -75,7 +75,7 @@ func newSnapshotCommand(g *globals) *cobra.Command {
 			defer func() { _ = closer.Close() }()
 			for _, id := range args {
 				if _, err := c.DeleteSnapshot(cmd.Context(), &qtdv1.DeleteSnapshotRequest{SnapshotId: id}); err != nil {
-					return friendly(err, g.socket)
+					return g.friendly(err)
 				}
 				fmt.Fprintln(cmd.OutOrStdout(), id)
 			}
@@ -103,7 +103,7 @@ func newRestoreCommand(g *globals) *cobra.Command {
 			defer func() { _ = closer.Close() }()
 			resp, err := c.Restore(cmd.Context(), &qtdv1.RestoreRequest{SnapshotId: args[0], Labels: lm})
 			if err != nil {
-				return friendly(err, g.socket)
+				return g.friendly(err)
 			}
 			fmt.Fprintln(cmd.OutOrStdout(), resp.GetSandbox().GetId())
 			return nil
@@ -139,7 +139,7 @@ func newForkCommand(g *globals) *cobra.Command {
 			defer func() { _ = closer.Close() }()
 			resp, err := c.Fork(cmd.Context(), &qtdv1.ForkRequest{SandboxId: args[0], Count: uint32(n), Labels: lm})
 			if err != nil {
-				return friendly(err, g.socket)
+				return g.friendly(err)
 			}
 			for _, s := range resp.GetSandboxes() {
 				fmt.Fprintln(cmd.OutOrStdout(), s.GetId())

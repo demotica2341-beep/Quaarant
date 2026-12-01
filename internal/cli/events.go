@@ -45,7 +45,7 @@ func newEventsCommand(g *globals) *cobra.Command {
 			defer func() { _ = closer.Close() }()
 			stream, err := c.Events(ctx, &qtdv1.EventsRequest{SandboxId: args[0], Follow: follow, Kinds: kinds, AfterEventId: after})
 			if err != nil {
-				return friendly(err, g.socket)
+				return g.friendly(err)
 			}
 			out := cmd.OutOrStdout()
 			for {
@@ -57,7 +57,7 @@ func newEventsCommand(g *globals) *cobra.Command {
 					if status.Code(err) == codes.Canceled || ctx.Err() != nil {
 						return nil // Ctrl-C while following
 					}
-					return friendly(err, g.socket)
+					return g.friendly(err)
 				}
 				if asJSON {
 					fmt.Fprintln(out, string(m.GetEventJson()))

@@ -15,7 +15,7 @@ FAKE = [sys.executable, "-I", os.path.join(HERE, "fake_qt.py")]
 
 class ClientTest(unittest.TestCase):
     def setUp(self):
-        self.qt = quarantine.Client(FAKE, root=tempfile.mkdtemp(), socket="/tmp/x.sock")
+        self.qt = quarantine.Client(FAKE, root=tempfile.mkdtemp(), socket="/tmp/x.sock", host="box")
         self.addCleanup(self.qt.close)
 
     def test_session(self):

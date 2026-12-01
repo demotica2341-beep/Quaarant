@@ -8,6 +8,7 @@ import time
 
 argv = sys.argv[1:]
 assert "mcp" in argv and "--root" in argv, argv
+assert argv[argv.index("--host") + 1] == "box" if "--host" in argv else True, argv
 lock = threading.Lock()
 boxes = {}  # id -> {path: bytes}
 log = []

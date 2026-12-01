@@ -66,7 +66,7 @@ func newRunCommand(g *globals) *cobra.Command {
 
 			resp, err := c.Create(ctx, req)
 			if err != nil {
-				return friendly(err, g.socket)
+				return g.friendly(err)
 			}
 			id := resp.GetSandbox().GetId()
 			if rm {
@@ -74,7 +74,7 @@ func newRunCommand(g *globals) *cobra.Command {
 					dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 					defer cancel()
 					if _, err := c.Destroy(dctx, &qtdv1.DestroyRequest{SandboxId: id}); err != nil {
-						fmt.Fprintf(cmd.ErrOrStderr(), "qt: remove sandbox %s: %v\n", id, friendly(err, g.socket))
+						fmt.Fprintf(cmd.ErrOrStderr(), "qt: remove sandbox %s: %v\n", id, g.friendly(err))
 					}
 				}()
 			} else if !quiet {
@@ -84,7 +84,7 @@ func newRunCommand(g *globals) *cobra.Command {
 				SandboxId: id, Argv: argv, Env: envs, Workdir: workdir, Tty: tty,
 			}, execIO{stdin: cmd.InOrStdin(), stdout: cmd.OutOrStdout(), stderr: cmd.ErrOrStderr(), interactive: interactive, tty: tty})
 			if err != nil {
-				return friendly(err, g.socket)
+				return g.friendly(err)
 			}
 			if code != 0 {
 				return exitCodeError{code}
@@ -234,7 +234,7 @@ func execIn(cmd *cobra.Command, g *globals, id string, argv, env []string, workd
 		SandboxId: id, Argv: argv, Env: envs, Workdir: workdir, Tty: tty,
 	}, execIO{stdin: cmd.InOrStdin(), stdout: cmd.OutOrStdout(), stderr: cmd.ErrOrStderr(), interactive: interactive, tty: tty})
 	if err != nil {
-		return friendly(err, g.socket)
+		return g.friendly(err)
 	}
 	if code != 0 {
 		return exitCodeError{code}
@@ -257,7 +257,7 @@ func newLsCommand(g *globals) *cobra.Command {
 			defer func() { _ = closer.Close() }()
 			resp, err := c.List(cmd.Context(), &qtdv1.ListRequest{})
 			if err != nil {
-				return friendly(err, g.socket)
+				return g.friendly(err)
 			}
 			out := cmd.OutOrStdout()
 			switch {
@@ -307,7 +307,7 @@ func newRmCommand(g *globals) *cobra.Command {
 			if all {
 				resp, err := c.List(cmd.Context(), &qtdv1.ListRequest{})
 				if err != nil {
-					return friendly(err, g.socket)
+					return g.friendly(err)
 				}
 				for _, s := range resp.GetSandboxes() {
 					ids = append(ids, s.GetId())
@@ -316,7 +316,7 @@ func newRmCommand(g *globals) *cobra.Command {
 			var errs []error
 			for _, id := range ids {
 				if _, err := c.Destroy(cmd.Context(), &qtdv1.DestroyRequest{SandboxId: id}); err != nil {
-					errs = append(errs, fmt.Errorf("%s: %w", id, friendly(err, g.socket)))
+					errs = append(errs, fmt.Errorf("%s: %w", id, g.friendly(err)))
 					continue
 				}
 				fmt.Fprintln(cmd.OutOrStdout(), id)

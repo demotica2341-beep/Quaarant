@@ -605,6 +605,44 @@ filter, and scans at about 825 MB/s.
   a pseudo-terminal, and answers the question both ways. Measured on this WSL machine: the
   whole run takes 5.9 s with the image cached.
 
+## Remote qtd (M7-T1)
+
+- **`qtd --listen ADDR`** (for systemd: `QTD_FLAGS="--listen :7443"` in `/etc/default/qtd`)
+  serves the same gRPC API over TCP, next to the unix socket. Each end has its own
+  self-signed ECDSA P-256 identity and no certificate authority: identities are compared by
+  the SHA-256 of their public key (`sha256:<hex>`).
+  - qtd's identity is in `<data>/remote/identity`; `qtd remote fingerprint` prints it.
+  - Its allowed clients are in `<data>/remote/clients.json` (0600), managed with
+    `qtd remote allow FP --name N`, `revoke` and `ls`, like SSH's authorized_keys.
+- **TLS 1.3 only, with a client certificate required.**
+  - Both ends check the peer's key in `VerifyConnection`, which runs on every handshake,
+    resumed ones included; qtd also turns session tickets off. A `VerifyPeerCertificate`
+    check would be skipped on a resumed session and would let a revoked client back in.
+  - The allowed list is re-read whenever its file changes, so a revocation takes effect at
+    the next connection.
+  - A handshake has 10 s to finish (`grpc.ConnectionTimeout`).
+  - Once admitted, a remote client can do what a local member of the `quarantine` group
+    can.
+- **`qt remote add NAME HOST[:PORT]`** creates this client's identity
+  (`$XDG_CONFIG_HOME/qt/identity`, or `QT_CONFIG_DIR`) and connects to read the server's key.
+  - It pins the key after checking it against `--fingerprint`, or after the user confirms
+    it against `qtd remote fingerprint` on that machine. `--yes` trusts it on first use.
+    Without a terminal it shows the key and adds nothing.
+  - It then prints the exact `sudo qtd remote allow …` line to run on the server.
+  - `qt remote ls` lists remotes and this client's fingerprint; `qt remote rm NAME` forgets
+    one.
+- **`--host NAME`** (or `QT_HOST`; `local` means this machine) works on every command,
+  because they all connect through one client.
+  - When it is used, qt prints `qt: on NAME (addr)` to stderr, and errors name the host and
+    how to fix access.
+  - `qt cp` streams both ways in 256 KiB chunks, and `qt mcp` / the Python SDK
+    (`Client(host=…)`) work too. Exports still land on the machine running qt.
+- **Measured**, with `qt.exe` on Windows and qtd in WSL2 over 127.0.0.1:7443:
+  - a gVisor `run --rm` takes 2.3 s and a vm `run --rm` 5.8 s;
+  - a 512 MiB file copies in at 103 MiB/s and out at 56 MiB/s, byte-exact, with `qt.exe`
+    never using more than 41 MiB (it streams, never buffers the whole file);
+  - exec, events, report, fork, `diff A B`, snapshot, ls and rm all work remotely.
+
 ## Package map
 
 | Package | Purpose | Arrives |
@@ -633,6 +671,6 @@ filter, and scans at about 825 MB/s.
 | `internal/report` | compaction, Claude, rules, validator | M4-T2 |
 | `internal/vet` | `qt run <git-url>`: clone in a sandbox, plan (Claude or manifests), flag, approve, run, report | M5-T1 |
 | `internal/mcp`, `sdk/python` | `qt mcp` (MCP stdio server, export approval), Python SDK over it | M6-T2 |
-| `internal/remote` | mTLS listener, cert pinning | M7 |
+| `internal/remote` | identities, key pinning, allowed clients, TLS configs for `qtd --listen` and `qt --host` | M7-T1 |
 
 A package appears only when its task starts. No empty placeholder packages.
