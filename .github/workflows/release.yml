@@ -1,0 +1,97 @@
+name: release
+
+# A tag vX.Y.Z (or vX.Y.Z-rc.N, published as a pre-release) builds the archives, signs
+# SHA256SUMS with Sigstore (keyless: the certificate names this workflow and the tag; no
+# key is stored anywhere), publishes the GitHub release, then installs it on fresh Ubuntu
+# 22.04 and 24.04 the way users do: curl ... | sudo bash, signature check included.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  COSIGN_VERSION: v3.1.4
+  COSIGN_SHA256: 424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa # cosign-linux-amd64
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # create the release
+      id-token: write # Sigstore keyless signing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: cache the guest kernel
+        id: kernel
+        uses: actions/cache@v4
+        with:
+          path: bin/kernel
+          key: kernel-${{ hashFiles('kernel/**', 'scripts/build-kernel.sh') }}
+      - name: build the guest kernel
+        if: steps.kernel.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq flex bison bc libelf-dev libssl-dev
+          scripts/build-kernel.sh
+      - name: make dist
+        run: |
+          make dist VERSION="$GITHUB_REF_NAME"
+          tar -tzf "dist/qt_${GITHUB_REF_NAME}_linux_amd64.tar.gz" | grep -qx './vmlinux'
+      - name: install cosign (pinned, sha256 checked)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/cosign" "https://github.com/sigstore/cosign/releases/download/$COSIGN_VERSION/cosign-linux-amd64"
+          echo "$COSIGN_SHA256  $RUNNER_TEMP/cosign" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/cosign"
+      - name: sign SHA256SUMS (keyless)
+        run: |
+          "$RUNNER_TEMP/cosign" sign-blob --yes --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
+          # check it exactly as install.sh will
+          "$RUNNER_TEMP/cosign" verify-blob --bundle dist/SHA256SUMS.sigstore.json \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/$GITHUB_REF_NAME" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com dist/SHA256SUMS
+      - name: publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""
+          case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; esac
+          cat >notes.md <<EOF
+          Install or upgrade on Ubuntu 22.04/24.04 (WSL2 too: docs/WSL2.md):
+
+              curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/install.sh | sudo bash -s -- --version $GITHUB_REF_NAME
+
+          The installer checks SHA256SUMS's Sigstore signature (this workflow, this tag) and the archive's checksum before installing anything. To check by hand:
+
+              cosign verify-blob --bundle SHA256SUMS.sigstore.json \\
+                --certificate-identity https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/$GITHUB_REF_NAME \\
+                --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+              sha256sum -c --ignore-missing SHA256SUMS
+
+          The darwin and windows archives hold the qt client only, for \`qt --host\` against a Linux qtd.
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* $pre --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+
+  install:
+    needs: release
+    name: install the release (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: curl install.sh | sudo bash (verifies the signature)
+        run: |
+          curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/install.sh" \
+            | sudo bash -s -- --version "$GITHUB_REF_NAME" --user "$USER"
+      - name: sandboxes as a member of the quarantine group
+        run: |
+          sg quarantine -c 'qt run --rm alpine:3.22 -- sh -c "echo gvisor: \$(uname -r)"'
+          if [ -e /dev/kvm ]; then sg quarantine -c 'qt run --rm --isolation vm alpine:3.22 -- sh -c "echo vm: \$(uname -r)"'; fi
+          qtd --version

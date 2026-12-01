@@ -27,7 +27,7 @@ PROTO_GO_TOOLCHAIN         := go1.27.4
 
 PREFIX ?= /usr/local
 
-.PHONY: build build-linux kernel test sdk-test itest vet lint fmt tidy proto proto-check proto-lint tools agent-deps check install uninstall clean help
+.PHONY: build build-linux dist kernel test sdk-test itest vet lint fmt tidy proto proto-check proto-lint tools agent-deps check install uninstall clean help
 
 build: ## Build all binaries for the host into bin/
 	@mkdir -p bin
@@ -36,6 +36,9 @@ build: ## Build all binaries for the host into bin/
 build-linux: ## Build static linux/amd64 and linux/arm64 binaries into bin/linux-<arch>/
 	$(foreach a,$(ARCHES),$(foreach b,$(BINARIES), \
 		GOOS=linux GOARCH=$(a) CGO_ENABLED=0 $(GO) build $(GOFLAGS) -ldflags '$(LDFLAGS)' -o bin/linux-$(a)/$(b) ./cmd/$(b) &&)) true
+
+dist: ## Release archives + SHA256SUMS into dist/ (VERSION=vX.Y.Z; the release workflow signs them)
+	VERSION=$(VERSION) scripts/dist.sh
 
 kernel: ## Build the Firecracker guest kernel (bin/kernel/vmlinux-*-qt)
 	scripts/build-kernel.sh
