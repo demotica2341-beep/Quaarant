@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -235,7 +236,10 @@ func (b *Backend) Fork(ctx context.Context, id string, children []backend.Spec) 
 	if err != nil {
 		return err
 	}
-	defer func() { _ = b.DeleteSnapshot(context.WithoutCancel(ctx), ref) }()
+	defer func() {
+		_ = b.DeleteSnapshot(context.WithoutCancel(ctx), ref)
+		_ = os.Remove(filepath.Dir(dir)) // only if empty: another fork may be using it
+	}()
 	var made []string
 	defer func() {
 		if err != nil {
@@ -284,11 +288,25 @@ func (b *Backend) Manifest(ctx context.Context, id string) ([]backend.Entry, err
 	if err := agentproto.WriteJSON(c, agentproto.FrameRequest, agentproto.Request{Op: agentproto.OpManifest}); err != nil {
 		return nil, err
 	}
+	return readManifest(c)
+}
+
+// maxManifestBytes bounds the Entries frames qtd will read for one manifest.
+const maxManifestBytes = 256 << 20
+
+// readManifest reads the guest's answer to OpManifest. It comes from the guest, so it is
+// bounded by what the guest sends, not by what qtd keeps: entries that don't pass the checks
+// count too, as do empty frames, so a guest can't keep qtd reading forever.
+func readManifest(r io.Reader) ([]backend.Entry, error) {
 	var out []backend.Entry
+	seen, read := 0, 0
 	for {
-		t, payload, err := agentproto.ReadFrame(c, agentproto.MaxFrame)
+		t, payload, err := agentproto.ReadFrame(r, agentproto.MaxFrame)
 		if err != nil {
 			return nil, fmt.Errorf("firecracker: manifest: %w", err)
+		}
+		if read += len(payload); read > maxManifestBytes {
+			return nil, errors.New("firecracker: manifest: too large")
 		}
 		switch t {
 		case agentproto.FrameEntries:
@@ -296,10 +314,10 @@ func (b *Backend) Manifest(ctx context.Context, id string) ([]backend.Entry, err
 			if err := agentproto.Decode(payload, &es); err != nil {
 				return nil, fmt.Errorf("firecracker: manifest: %w", err)
 			}
+			if seen += max(len(es), 1); seen > agentproto.MaxEntries {
+				return nil, errors.New("firecracker: manifest: too many entries")
+			}
 			for _, e := range es {
-				if len(out) >= agentproto.MaxEntries {
-					return nil, errors.New("firecracker: manifest: too many entries")
-				}
 				if !strings.HasPrefix(e.Path, "/") || len(e.Path) > 4096 || len(e.SHA256) > 64 || len(e.Link) > 4096 {
 					continue // the guest's word: bound it, skip what doesn't fit
 				}

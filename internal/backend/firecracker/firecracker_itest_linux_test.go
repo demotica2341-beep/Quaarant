@@ -469,3 +469,8 @@ func (s vmSuite) StartNet(t *testing.T, id string, lim backend.Limits, n backend
 func TestITestNetIsolation(t *testing.T) {
 	backendtest.RunNet(t, vmSuite{setupVM(t)})
 }
+
+// TestITestEscape: host canary files and listeners that no VM reaches (M8-T1).
+func TestITestEscape(t *testing.T) {
+	backendtest.RunEscape(t, vmSuite{setupVM(t)})
+}

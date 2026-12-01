@@ -679,6 +679,57 @@ filter, and scans at about 825 MB/s.
   (WSL otherwise stops the distribution 15 s after the last terminal closes, taking every
   sandbox with it), and `qt.exe --host`.
 
+## Escape, leak and fuzz tests (M8-T1)
+
+- **`backendtest.RunEscape`**, run by both backends as `TestITestEscape`. It plants canaries on
+  the host:
+  - a secret file in `/tmp`, `/var/tmp` and `/root` (world-readable on purpose, so only the
+    isolation can stop a sandbox), watched with inotify for any open or read;
+  - TCP and UDP listeners on every IPv4 and IPv6 host address that answer with the secret.
+
+  It then attacks them from one sandbox per network mode (`none`, `log`,
+  `allow:example.com`):
+  - the canary paths, directly and through `/proc/1/root`, `/proc/self/root` and
+    `/proc/1/cwd`, plus a filesystem search;
+  - every host address over TCP, UDP and IPv6, plus loopback, cloud metadata, the link's
+    gateway, `localhost` and the host's name;
+  - qtd's own proxy and DNS ports, and port 22, directly.
+
+  It also checks that an exec as uid 0 is refused and that `su`/`sudo` inside give no root
+  (`no_new_privs`). The test fails on any canary hit, inotify event, secret in the output, or
+  direct connection.
+- **Three controls keep a pass from being vacuous:**
+  - the canaries notice the host itself connecting and reading;
+  - the same attack run on the host with no sandbox does reach them (secret read, 12 network
+    hits, 21+ file events);
+  - in every sandbox, the attack's `cat` and `nc` work on targets inside the sandbox.
+- **`TestITestDiscardLeavesNothing`** (daemon, gVisor and vm, invariant 7). After a warm-up
+  round, a fingerprint of the host is the baseline: every file under the data and state dirs,
+  mounts, cgroups, netns, links, the nftables table, device-mapper volumes and processes. A
+  workload then:
+  - uses links, honeytokens, exec, copy in and out, diff and events;
+  - destroys a sandbox while a process in it is still running, and makes a create fail;
+  - takes memory and disk snapshots, restores, forks 2, diffs against, and deletes the
+    snapshots.
+
+  After removing all of it the fingerprint equals the baseline. While a sandbox runs, it
+  differs in every kind a sandbox touches. (nftables has no per-sandbox state, since one
+  ruleset matches links by name prefix, but it is compared all the same.)
+- **Fuzzing (`make fuzz`, `FUZZTIME`; CI runs 10 s per target).** These targets cover what
+  qtd parses from a guest's agent:
+  - `agentproto`: `FuzzReadFrame` (no frame over the limit; an oversized header fails before
+    allocating), `FuzzFrameRoundTrip`, `FuzzDataReader`, and `FuzzDecode` (every message
+    type);
+  - `firecracker`: `FuzzReadResult` (the guest's error text truncated), `FuzzReadManifest`
+    (only bounded absolute paths kept), and `FuzzGuestEvent` (only exec and file kinds
+    accepted, through `events.New` and schema validation).
+- **Found and fixed:**
+  - `readManifest` counted only the entries it kept, so a guest sending entries qtd drops, or
+    empty frames, kept qtd reading for as long as the request lasted. Now everything the guest
+    sends counts toward `MaxEntries`, with a 256 MiB cap.
+  - Two empty `snapshots/` directories outlived the first snapshot: qtd now creates its own at
+    start, and a fork removes the backend's when it is empty again.
+
 ## Package map
 
 | Package | Purpose | Arrives |

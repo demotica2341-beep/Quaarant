@@ -84,6 +84,10 @@ func New(opts Options) (*Service, error) {
 	if err := os.MkdirAll(opts.DataDir, 0o700); err != nil {
 		return nil, fmt.Errorf("daemon: create data dir: %w", err)
 	}
+	// Created up front, like sandboxes/, so the first snapshot leaves no new directory behind.
+	if err := os.MkdirAll(filepath.Join(opts.DataDir, "snapshots"), 0o700); err != nil {
+		return nil, fmt.Errorf("daemon: create snapshots dir: %w", err)
+	}
 	reg, err := newRegistry(filepath.Join(opts.DataDir, "sandboxes"))
 	if err != nil {
 		return nil, fmt.Errorf("daemon: %w", err)
