@@ -90,6 +90,12 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
   - `exec.exit_code` is not filled in (`sentry/exit_notify_parent` carries the status).
   - Connects on sockets created before monitoring or via dup default to `tcp`.
   - Recursive inotify sees very fast activity in brand-new directories as its end state.
+  - The host-side watcher of the upper directory can miss a file that is created and then
+    renamed or deleted at once. On 2026-12-01 CI run 46598921654 (runsc 20261123.2), the
+    `create` and `rename` of `/tmp/f` were missing from `TestITestEvents`; a rerun on the same
+    runsc passed. That is a gap for drop-and-delete malware. Fix it in the watcher (report a
+    create from the inotify event even when the stat fails), or take creates and renames from
+    gVisor's syscall points.
   - M3 will add host-side (netns/proxy) net events; decide then whether sentry connect events
     stay (they show attempts on `--net=none`) or are folded into the host ones.
 
