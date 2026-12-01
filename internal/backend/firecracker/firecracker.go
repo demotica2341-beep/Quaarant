@@ -74,6 +74,7 @@ type box struct {
 	sink       backend.EventSink // the sandbox's event log; nil after a qtd restart
 	stopEvents context.CancelFunc
 	events     guestStats
+	resets     int // restore: held connections the guest saw reset before configuring (see hold)
 }
 
 // boxMeta is saved as <workspace>/qt.json.

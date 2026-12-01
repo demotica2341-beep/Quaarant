@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"sync"
@@ -213,6 +214,7 @@ func (b *Backend) buildGolden(ctx context.Context, key, dir string, s backend.Sp
 		stop()
 		return nil, err
 	}
+	defer b.hold(ctx, bx)() // see hold: every restore of the golden snapshot waits for its reset
 	api := newAPI(filepath.Join(root, "api.sock"))
 	if err := api.patch(ctx, "/vm", map[string]any{"state": "Paused"}); err != nil {
 		stop()
@@ -306,7 +308,9 @@ func (b *Backend) restore(ctx context.Context, bx *box, hostname string) error {
 	}
 	sock := filepath.Join(jailRoot(bx.workspace, bx.id), "api.sock")
 	for deadline := time.Now().Add(5 * time.Second); ; {
-		if _, err := os.Stat(sock); err == nil {
+		// The socket file appears before Firecracker listens on it: wait until it accepts.
+		if c, err := net.Dial("unix", sock); err == nil {
+			_ = c.Close()
 			break
 		}
 		select {
@@ -338,8 +342,10 @@ func (b *Backend) restore(ctx context.Context, bx *box, hostname string) error {
 		MachineID: randHex(16),
 	}}
 	var last error
-	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); {
-		if last = b.call(ctx, bx, req); last == nil {
+	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); {
+		var res agentproto.Result
+		if res, last = b.callResult(ctx, bx, req); last == nil {
+			bx.resets = res.Resets
 			return nil
 		}
 		select {
@@ -353,17 +359,21 @@ func (b *Backend) restore(ctx context.Context, bx *box, hostname string) error {
 
 // call sends one request and reads its Result.
 func (b *Backend) call(ctx context.Context, bx *box, req agentproto.Request) error {
+	_, err := b.callResult(ctx, bx, req)
+	return err
+}
+
+func (b *Backend) callResult(ctx context.Context, bx *box, req agentproto.Request) (agentproto.Result, error) {
 	c, err := b.dial(ctx, bx)
 	if err != nil {
-		return err
+		return agentproto.Result{}, err
 	}
 	defer func() { _ = c.Close() }()
-	_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+	_ = c.SetDeadline(time.Now().Add(10 * time.Second)) // configure may wait up to 5 s for the reset
 	if err := agentproto.WriteJSON(c, agentproto.FrameRequest, req); err != nil {
-		return err
+		return agentproto.Result{}, err
 	}
-	_, err = readResult(c)
-	return err
+	return readResult(c)
 }
 
 // pruneGoldens removes golden snapshots built from another kernel, agent or Firecracker
@@ -400,4 +410,28 @@ func (b *Backend) pruneGoldens(ctx context.Context, keep *goldenInfo, ds *diskSt
 			b.cfg.Logger.Info("pruned old golden snapshot", "key", old.Key)
 		}
 	}
+}
+
+// hold opens a sentinel connection (agentproto.OpHold) to keep open across a memory snapshot.
+// Every VM restored from that snapshot sees it reset by the vsock transport reset Firecracker
+// sends on restore, and the agent's configure waits for that, so the reset (handled by the
+// guest asynchronously) can't kill a connection made after Restore returns. The returned
+// func closes it. An agent without the op just answers an error: then there is nothing to hold.
+func (b *Backend) hold(ctx context.Context, bx *box) func() {
+	c, err := b.dial(ctx, bx)
+	if err != nil {
+		b.warn("hold a connection across the snapshot", err)
+		return func() {}
+	}
+	_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+	if err = agentproto.WriteJSON(c, agentproto.FrameRequest, agentproto.Request{Op: agentproto.OpHold}); err == nil {
+		_, err = readResult(c)
+	}
+	if err != nil {
+		_ = c.Close()
+		b.warn("hold a connection across the snapshot", err)
+		return func() {}
+	}
+	_ = c.SetDeadline(time.Time{})
+	return func() { _ = c.Close() }
 }

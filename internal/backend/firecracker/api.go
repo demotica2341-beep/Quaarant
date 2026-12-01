@@ -15,7 +15,9 @@ import (
 type apiClient struct{ c *http.Client }
 
 func newAPI(sock string) *apiClient {
-	tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+	// No keep-alive: clients are made per call site and never closed, and Firecracker caps
+	// its open API connections (forks of one VM would hit "Too many open connections").
+	tr := &http.Transport{DisableKeepAlives: true, DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		var d net.Dialer
 		return d.DialContext(ctx, "unix", sock)
 	}}

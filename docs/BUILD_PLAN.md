@@ -412,6 +412,19 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
     guests are fine; anything caching the old IP is not.
   - Snapshots are not counted against any quota, and `qt ls` doesn't show parent ids.
 
+  Fixed after merge, when M6-T2's example agent exercised forks harder (branch
+  `m6-t1-fix-restore-reset`):
+  - **The vsock transport reset race.** It killed a copy-in into a fresh fork child on CI.
+    A sentinel connection is now held across memory snapshots, and `configure` waits until
+    the reset has closed it.
+  - **Restore's API-socket wait.** It returned when the socket file appeared, which is
+    before Firecracker listens on it, so connections could be refused under CPU pressure.
+    It now waits until the socket accepts.
+  - **Firecracker API keep-alive.** Idle API connections leaked, and the 10th fork of one VM
+    got "503 Too many open connections".
+  - Proof: `TestITestRestoredVMReady` ran 40 rounds (30 pinned to one CPU) with 0 failures
+    in 120 uses, every child reporting its reset. All VM itests and the example agent pass.
+
 - [x] **M6-T2 · Agent front door**
       Done when: `qt mcp` (an MCP stdio server) and a Python SDK expose create, exec, cp, diff,
       fork and destroy; an example agent tries 3 fixes in 3 forks and keeps the one whose
