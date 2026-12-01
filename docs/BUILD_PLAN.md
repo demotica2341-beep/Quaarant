@@ -667,8 +667,42 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
     backends give the sandbox its own network stack.
   - The agent side (`internal/agent` handling of qtd's requests) is not fuzzed; qtd is the
     trusted party there.
-- [ ] **M8-T2 · Benchmarks**: boot, restore, fork, exec latency; overhead of event recording;
+- [x] **M8-T2 · Benchmarks**: boot, restore, fork, exec latency; overhead of event recording;
       published table.
+
+  Done:
+  - `TestITestBenchmarks` (internal/daemon; `sudo make bench`; `QT_BENCH_N`) runs on the real
+    backends and writes `docs/BENCHMARKS.md`. It covers:
+    - boot to first exec (gVisor; vm from the golden snapshot and from a cold kernel boot);
+    - exec `true` round trip;
+    - vm snapshot, restore to first exec, and fork ×1/×3 to first exec in every child;
+    - the cost of recording.
+    Each row reports p50/p90/min/max over 10 runs (50 for exec) after an uncounted warm-up,
+    with the machine's details.
+  - Recording cost: a 300-iteration exec-and-write loop, alternating between a sandbox whose
+    events go through qtd's real event log (validated, rate-limited, written) and one with
+    `backend.NoEvents`. `NoEvents` is a new explicit opt-out: gVisor then runs no runtime
+    monitoring and no watcher, and a vm gets no host subscription. A nil sink is still an
+    error, so production can't turn recording off by accident.
+  - The report has a "Reading these numbers" section on what each row includes, the tails,
+    and how much the overhead varies.
+
+  Proof (this PC: i3-12100F, WSL2 6.18.58, runsc 20261123.2, Firecracker 1.18.0; qt
+  `v0.1.0-rc.1-11-g70ab414`):
+  - boot to first exec p50: gVisor 40 ms, vm golden 142 ms, vm cold 412 ms;
+  - exec round trip p50: gVisor 10 ms, vm 19 ms;
+  - vm snapshot p50 633 ms (p90 2.7 s); restore 148 ms; fork ×1 591 ms; fork ×3 703 ms;
+  - recording: gVisor +15% (1,802 events per run), vm +23% (1,991), 0 dropped.
+  - Three full runs agreed within the stated spread: gVisor boot 37–40 ms; vm golden
+    121–142 ms; restore 146–150 ms; recording +11–20% on gVisor and +22–32% on vm.
+
+  Follow-ups:
+  - CI doesn't run the benchmarks (its vm job has no runsc); the vm job still reports the
+    restore benchmark.
+  - The vm "recording off" arm keeps the agent's in-guest fanotify and proc connector
+    watchers, so the vm figure is the host side only.
+  - The causes of the snapshot and fork tails aren't isolated.
+  - gRPC (qtd) overhead isn't in these numbers; they are backend-direct.
 - [ ] **M8-T3 · Docs + demo**: README, SECURITY.md (threat model, what each isolation level
       does and doesn't stop), a 90 s video: `qt run` an evil repo → report catches the honeytoken
       leaving → fork an agent 3 ways.

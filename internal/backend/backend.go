@@ -176,7 +176,7 @@ type Spec struct {
 	Workdir   string
 	Limits    Limits
 	Network   Network
-	Events    EventSink
+	Events    EventSink // where the sandbox's events go (required; NoEvents only for benchmarks)
 	Labels    map[string]string
 }
 
@@ -207,6 +207,15 @@ var DefaultLimits = Limits{CPUMillis: 2000, MemoryBytes: 2 << 30, PIDs: 512}
 type EventSink interface {
 	Emit(ctx context.Context, src events.Source, p events.Payload) error
 }
+
+// NoEvents records nothing, and tells a backend not to observe the sandbox at all. Only
+// benchmarks use it, to measure what recording costs: qtd always records (a nil sink is an
+// error, so leaving recording off can't happen by accident).
+var NoEvents EventSink = noEvents{}
+
+type noEvents struct{}
+
+func (noEvents) Emit(context.Context, events.Source, events.Payload) error { return nil }
 
 var sandboxIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 

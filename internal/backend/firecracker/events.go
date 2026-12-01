@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/demotica2341-beep/Quaarant/internal/agentproto"
+	"github.com/demotica2341-beep/Quaarant/internal/backend"
 	"github.com/demotica2341-beep/Quaarant/internal/events"
 )
 
@@ -53,7 +54,7 @@ type guestStats struct {
 // subscribeEvents streams the agent's exec/file events into the sandbox's event log as guest
 // claims, reconnecting while the VM runs. It stops when stop is closed.
 func (b *Backend) subscribeEvents(bx *box) {
-	if bx.sink == nil {
+	if bx.sink == nil || bx.sink == backend.NoEvents {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
