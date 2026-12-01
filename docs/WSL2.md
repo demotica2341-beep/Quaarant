@@ -83,9 +83,7 @@ qt run alpine -- echo hello
 qt run --isolation vm alpine -- uname -r
 ```
 
-Until a stable release is out (only pre-releases so far, and `releases/latest` skips those),
-use a release's own URL: `.../releases/download/v0.1.0-rc.1/install.sh`, and add
-`-s -- --version v0.1.0-rc.1` after `sudo bash`.
+To install a particular release, add `-s -- --version vX.Y.Z` after `sudo bash`.
 
 The installer:
 
