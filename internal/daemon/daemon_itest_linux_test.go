@@ -166,10 +166,11 @@ func TestITestDaemonGVisor(t *testing.T) {
 	}
 	// Nothing left: no sandbox dir, no mounts under the data dir, no cgroup, no runsc container.
 	assertEmptyDir(t, filepath.Join(data, "sandboxes"))
-	// The whole data dir holds only the image cache and the (empty) sandboxes dir.
+	assertEmptyDir(t, filepath.Join(data, "snapshots"))
+	// The whole data dir holds only the image cache and the (empty) sandboxes and snapshots dirs.
 	_ = filepath.WalkDir(data, func(p string, _ fs.DirEntry, err error) error {
 		rel, _ := filepath.Rel(data, p)
-		if err != nil || rel == "." || rel == "sandboxes" || rel == "images" || strings.HasPrefix(rel, "images"+string(filepath.Separator)) {
+		if err != nil || rel == "." || rel == "sandboxes" || rel == "snapshots" || rel == "images" || strings.HasPrefix(rel, "images"+string(filepath.Separator)) {
 			return nil
 		}
 		t.Errorf("left in the data dir after rm: %s", rel)
