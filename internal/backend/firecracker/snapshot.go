@@ -53,6 +53,9 @@ func (b *Backend) Snapshot(ctx context.Context, id string, o backend.SnapshotOpt
 		}
 	}
 	root := jailRoot(bx.workspace, bx.id)
+	if o.Memory {
+		defer b.hold(ctx, bx)() // closed after the resume below (defers run last-in, first-out)
+	}
 	api := newAPI(filepath.Join(root, "api.sock"))
 	if err := api.patch(ctx, "/vm", map[string]any{"state": "Paused"}); err != nil {
 		return backend.SnapshotRef{}, fmt.Errorf("firecracker: pause: %w", err)

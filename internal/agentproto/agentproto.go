@@ -70,6 +70,10 @@ const (
 	OpSync = "sync"
 	// OpManifest lists the guest's filesystem: Entries frames, then a Result.
 	OpManifest = "manifest"
+	// OpHold is a sentinel: the agent answers a Result and keeps the connection open. Held
+	// across a memory snapshot, it is killed in every restored copy by the vsock transport
+	// reset Firecracker sends, and configure waits for that (see Result.Resets).
+	OpHold = "hold"
 )
 
 // Request starts an operation.
@@ -164,6 +168,9 @@ type Result struct {
 	Files   int    `json:"files,omitempty"`
 	Version string `json:"version,omitempty"` // ping: agent version
 	Kernel  string `json:"kernel,omitempty"`  // ping: guest kernel release
+	// configure: held connections (OpHold) that the vsock transport reset closed before the
+	// agent configured itself; 0 when none were held.
+	Resets int `json:"resets,omitempty"`
 }
 
 // ErrFrameTooLarge is returned by ReadFrame for frames over the limit.

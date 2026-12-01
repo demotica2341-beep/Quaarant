@@ -546,6 +546,22 @@ filter, and scans at about 825 MB/s.
   events). For behaviour, each event log is reduced to normalized facts (`exec …`,
   `write …`, `connect host:port`, `refused …`, `dns …`, `honeytoken …`, `denied …`) and
   the two sets are compared.
+- **A restored VM is ready when Restore returns.** Firecracker sends the guest a vsock
+  transport reset on every restore, which closes every connected vsock socket. The guest
+  handles it asynchronously, after resuming, so it could kill the first connection made
+  after Restore returned; CI saw this as a broken pipe on a copy-in right after a fork.
+  - Before pausing for a memory snapshot (user or golden), qtd opens a sentinel connection
+    (agent op `hold`) and closes it after the resume.
+  - In every restored copy that held connection is killed by the reset. The agent's
+    `configure` waits, up to 5 s, until its held connections are gone, and reports how many
+    (`Result.Resets`).
+  - Restore also waits for Firecracker's API socket to accept a connection, not just for
+    the file to appear.
+  - The API client doesn't keep connections alive, because Firecracker caps open API
+    connections and repeated forks of one VM used to hit "Too many open connections".
+  - `TestITestRestoredVMReady` forks three ways and copies in and execs in every child at
+    once. Over 40 rounds (30 of them pinned to one CPU) it saw 0 failures, and every child
+    reported the reset.
 - **Measured** on this WSL machine: with 256 MiB VMs, a snapshot takes 272 ms, a restore
   128 ms and a fork of 3 576 ms. With 512 MiB, a fork of 3 takes 825 ms. With the default
   2 GiB, a snapshot takes 4.2 s, a fork of 3 2.6–4.4 s and a restore 106–187 ms. Snapshot

@@ -32,6 +32,7 @@ func Serve() int {
 	if err := col.watchExec(); err != nil {
 		fmt.Fprintln(os.Stderr, "qt-agent serve: exec events off:", err)
 	}
+	hs := newHolds()
 	l, err := listenVsock(agentproto.Port)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "qt-agent serve:", err)
@@ -44,11 +45,11 @@ func Serve() int {
 			time.Sleep(100 * time.Millisecond)
 			continue
 		}
-		go handle(conn, col)
+		go handle(conn, col, hs)
 	}
 }
 
-func handle(conn *os.File, col *collector) {
+func handle(conn *os.File, col *collector, hs *holds) {
 	defer func() { _ = conn.Close() }()
 	w := agentproto.NewWriter(conn)
 	t, payload, err := agentproto.ReadFrame(conn, agentproto.MaxFrame)
@@ -79,12 +80,20 @@ func handle(conn *os.File, col *collector) {
 		}
 		_ = w.JSON(agentproto.FrameResult, res)
 	case agentproto.OpConfigure:
+		// First let the vsock transport reset from the restore close the held sentinels, so
+		// it can't kill a connection after qtd has its answer (see holds).
+		resets, open := hs.settle(5 * time.Second)
+		if open > 0 {
+			fmt.Fprintf(os.Stderr, "qt-agent serve: %d held connections survived the restore\n", open)
+		}
 		if err := configure(req.Configure); err != nil {
 			_ = w.JSON(agentproto.FrameError, agentproto.Error{Message: err.Error()})
 			return
 		}
 		col.reset() // the golden VM's boot is not this sandbox's activity
-		_ = w.JSON(agentproto.FrameResult, agentproto.Result{Version: version.Get().Version, Kernel: kernelRelease()})
+		_ = w.JSON(agentproto.FrameResult, agentproto.Result{Version: version.Get().Version, Kernel: kernelRelease(), Resets: resets})
+	case agentproto.OpHold:
+		hs.hold(conn, func() error { return w.JSON(agentproto.FrameResult, agentproto.Result{}) })
 	case agentproto.OpEvents:
 		col.streamEvents(w)
 	case agentproto.OpSync:
