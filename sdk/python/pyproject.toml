@@ -7,6 +7,7 @@ name = "quarantine-sdk"
 version = "0.1.0"
 description = "Run code in disposable, recorded sandboxes with quarantine (qt) from Python"
 readme = "README.md"
+license = {text = "MIT"}
 requires-python = ">=3.9"
 dependencies = []  # stdlib only: it drives `qt mcp`
 

@@ -5,6 +5,7 @@ you approve.**
 
 [![ci](https://github.com/demotica2341-beep/Quaarant/actions/workflows/ci.yml/badge.svg)](https://github.com/demotica2341-beep/Quaarant/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/demotica2341-beep/Quaarant)](https://github.com/demotica2341-beep/Quaarant/releases/latest)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 qt runs a repository, a package's install script or an AI agent's command inside a
 [gVisor](https://gvisor.dev) sandbox or a [Firecracker](https://firecracker-microvm.github.io)
@@ -41,6 +42,7 @@ events behind it.
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
 - [Documentation](#documentation)
+- [License](#license)
 
 ## What it does
 
@@ -657,3 +659,17 @@ project was built, task by task, with proof.
 | [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | latencies and the cost of recording |
 | [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) | the build plan, with the proof for each task |
 | [sdk/python](sdk/python) | the Python SDK |
+
+## License
+
+qt is released under the [MIT License](LICENSE).
+
+Release archives and installs also include third-party software under its own license:
+
+- the guest kernel (`vmlinux`, Linux amd64 archives) is Linux, under GPL-2.0, built from the
+  unmodified kernel.org source pinned in [scripts/build-kernel.sh](scripts/build-kernel.sh)
+  with [kernel/guest-x86_64.config](kernel/guest-x86_64.config);
+- gVisor's runtime-monitoring protocol definitions in [third_party/gvisor](third_party/gvisor)
+  are Apache-2.0 ([license](third_party/gvisor/LICENSE));
+- the installer fetches gVisor (Apache-2.0) and Firecracker (Apache-2.0) from their projects;
+- Go module dependencies carry their own licenses (see `go.mod`).
