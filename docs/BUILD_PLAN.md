@@ -750,3 +750,12 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
     downloaded and run here.
   - It is 42 s, not 90.
   - There is no narration; the on-screen `#` comments carry it.
+
+  Follow-ups (found after the release, CI run 46688231920; passed on re-run):
+  - vm file events can be lost under load. fanotify merges queued events for the same file
+    and process into one event whose mask holds several bits (create, open, close-write).
+    `collector.fanEvent` (`internal/agent/fanotify_linux.go`) handles one bit per event in a
+    `switch`, so a merged create+open+write is reported as the create only.
+    `TestITestVMEvents` saw exactly that: `create /tmp/f` with no `open` or `write`. Fix:
+    emit every op in the mask, in order (create, open, write, chmod, delete), with a test that
+    forces merging (stall the reader, then write).
