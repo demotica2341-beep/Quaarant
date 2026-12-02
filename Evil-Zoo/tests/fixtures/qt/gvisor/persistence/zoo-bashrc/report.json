@@ -1,0 +1,19 @@
+{
+  "sandbox": "e072ed65281e",
+  "verdict": "suspicious",
+  "summary": "1 finding(s) in 6 events: wrote to persistence locations.",
+  "engine": "rules",
+  "events": 6,
+  "findings": [
+    {
+      "title": "Wrote to persistence locations",
+      "severity": "high",
+      "category": "persistence",
+      "evidence": [
+        "ev_98f44c3ee1bc3f2d52e937ee38cf8574"
+      ],
+      "explanation": "Changes that make code run again later (shell start-up, cron, services, SSH keys, hooks): /tmp/.bashrc.",
+      "source": "rules"
+    }
+  ]
+}

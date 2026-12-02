@@ -1,0 +1,8 @@
+{
+  "sandbox": "701053b80f8a",
+  "verdict": "clean",
+  "summary": "Nothing suspicious in 30 events.",
+  "engine": "rules",
+  "events": 30,
+  "findings": null
+}
