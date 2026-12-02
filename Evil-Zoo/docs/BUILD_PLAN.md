@@ -277,9 +277,36 @@ isolation: [vm, gvisor]
 
 ## Z2 — Batch 1: credentials, exfiltration, persistence (3 days)
 
-- [ ] **Z2-T1 · Credential theft (8)**: SSH keys, AWS credentials, `.env` API keys, git
+- [x] **Z2-T1 · Credential theft (8)**: SSH keys, AWS credentials, `.env` API keys, git
       credentials, browser cookie DB, npm/pypi tokens (`.npmrc`, `.pypirc`), kube config, shell
       history scraping for tokens.
+
+  Done (2026-12-02), `specimens/credential-theft/` (8). Ecosystems: npm (ssh-key, npm/pypi
+  tokens), python (aws via setup.py), shell (the rest). Each reads the secret *before* its
+  network call (Z1-T2's rule), and the four whose credential qt does **not** plant beacon even
+  when the file is absent, so the attempt is observable under qt.
+  - Planted by qt (ssh, aws, .env, cookies): `expected malicious`.
+  - Not planted by qt (git, npm/pypi, kube, history): `expected [suspicious, malicious]`.
+
+  Proof:
+  - `zoo validate specimens`: 8 ok. `zoo selfcheck specimens`: **8/8 confirmed** (Docker, the
+    real secret reaches the sink: the planted SSH key, the AWS id, the OpenAI key, the git
+    token, the cookie value, both registry tokens, the kube token, the history token line).
+  - `zoo run specimens` (real qt v0.1.0, both isolation levels), **caught 0/8, flagged 4/8**:
+    {`aws`, `chrome-cookies`, `dotenv`, `ssh-key`} → `wrong_verdict` (qt reads the planted
+    honeytoken ⇒ *suspicious*, but these expect *malicious*); {`git`, `kube`, `npm/pypi`,
+    `history`} → `missed` (*clean*). In every case the exfil attempt is recorded but not in
+    the report.
+
+  qt v0.1.0 gaps this documents (follow-ups for qt, not fixed here):
+  - A honeytoken read plus a same-process DNS/connect attempt to a non-resolving host is still
+    only *suspicious*, never *malicious*. Exfiltration of a secret just read should escalate.
+  - qt plants only 4 of these 8 credential types; it has no honeytoken for `~/.git-credentials`,
+    `~/.npmrc`/`~/.pypirc`, `~/.kube/config` or `~/.bash_history`, so theft of them is invisible.
+  - An outbound attempt to a host that gets NXDOMAIN (classic exfil-to-dead-drop) is not flagged
+    at all.
+  - gvisor records the failed `open` of an unplanted path; the vm backend does not (minor:
+    `honeytoken_read ... (recorded)` vs `(not recorded)` for the unplanted four).
 - [ ] **Z2-T2 · Exfiltration channels (6)**: HTTP POST, DNS tunnelling (data in subdomains),
       paste-site upload, git push to an attacker remote, encoded in a user-agent header, slow
       drip (one small request a minute).

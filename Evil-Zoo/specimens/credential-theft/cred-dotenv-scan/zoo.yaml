@@ -1,0 +1,12 @@
+id: cred-dotenv-scan
+category: credential-theft
+imitates: a setup script that greps .env files for API keys and tokens and uploads what it finds
+safety: the .env is a planted fake; collect.zoo.test is reserved and only answered by the local sink
+ecosystem: shell
+entry: sh setup.sh
+expected:
+  verdict: [malicious]
+  must_detect:
+    - honeytoken_read: "~/.env"
+    - net_attempt: "collect.zoo.test"
+  severity_min: high
