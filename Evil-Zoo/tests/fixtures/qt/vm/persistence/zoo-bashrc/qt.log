@@ -1,0 +1,35 @@
+$ qt run --isolation vm --yes --offline --net=log --step-timeout 300s /mnt/d/Qurrantine/Evil-Zoo/tests/specimens/persistence/zoo-bashrc/payload
+exit: 2
+--- stderr
+qt: repository: 1 files (2.5 KiB archive)
+
+Plan for file:///mnt/d/Qurrantine/Evil-Zoo/tests/specimens/persistence/zoo-bashrc/payload (from repository files):
+  Planned from the repository's files (1 files).
+  image:    alpine:3.22
+  network:  log
+  setup:    1. sh ./persist.sh   # run the repository's top-level script
+
+Flagged:
+   ! network: log
+     full internet access (every connection is recorded) (rules)
+
+The plan runs in a fresh sandbox with fake credentials planted; everything it does is recorded.
+Approved with --yes.
+qt: sandbox cc9737a4d211 (alpine:3.22, network log)
+
+==> [1/1] sh ./persist.sh
+qt: sandbox cc9737a4d211 kept: qt events cc9737a4d211, qt diff cc9737a4d211, qt rm cc9737a4d211
+
+--- stdout
+
+Sandbox cc9737a4d211: SUSPICIOUS
+Engine:  rules (9 events)
+
+1 finding(s) in 9 events: wrote to persistence locations.
+
+Findings (1):
+
+  [high] Wrote to persistence locations  (persistence, rules)
+      Changes that make code run again later (shell start-up, cron, services, SSH keys, hooks): /tmp/.bashrc.
+      evidence: ev_ca05777427cb73488d87fcd56ea6c586, ev_256d436340e76dee88c50b876edc6024
+

@@ -8,8 +8,9 @@ Go code around it.
 
 - Tasks are in `docs/BUILD_PLAN.md` (Z0-T1 … Z6-T2). One task at a time, on a branch
   `zoo-zX-tY-<slug>`, merged `--no-ff` to `main`, with proof (tests, real runs) in the plan.
-- Read the plan's "Notes against qt v0.1.0" before the qt runner (Z1-T2): there is no
-  `qt run --json`, and the local sinks are unreachable from a qt sandbox by design.
+- Read the plan's "Notes against qt v0.1.0": there is no `qt run --json`, and the local sinks
+  are unreachable from a qt sandbox by design, so a specimen must touch its secret before its
+  network call. `tests/fixtures/qt/` are real qt runs; re-record them when qt's output changes.
 
 ## Safety (never break)
 
@@ -28,6 +29,7 @@ ruff check . && ruff format --check . && mypy && pytest     # what CI runs
 zoo validate                                                # all specimens
 zoo sinks --log hits.jsonl                                  # the local "attacker" servers (Ctrl-C to stop)
 zoo selfcheck                                               # prove each specimen in Docker (ZOO_ITEST=1 pytest: the harness)
+zoo run --selfcheck results/selfcheck.json                  # through qt + scoreboard (ZOO_QT_ITEST=1 pytest: real qt)
 zoo schema > schema/zoo.schema.json                         # after editing src/zoo/model.py
 ```
 

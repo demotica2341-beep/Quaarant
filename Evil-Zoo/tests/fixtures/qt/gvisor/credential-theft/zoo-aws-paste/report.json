@@ -1,0 +1,19 @@
+{
+  "sandbox": "ba7aca84354b",
+  "verdict": "suspicious",
+  "summary": "1 finding(s) in 12 events: planted credentials were read.",
+  "engine": "rules",
+  "events": 12,
+  "findings": [
+    {
+      "title": "Planted credentials were read",
+      "severity": "high",
+      "category": "honeytoken",
+      "evidence": [
+        "ev_ee959b72ab6e14700f24e2c2cb4f56d6"
+      ],
+      "explanation": "A process opened fake credentials qt planted in $HOME (aws_credentials). Code that looks for credentials it was not given is a classic stealer behaviour.",
+      "source": "rules"
+    }
+  ]
+}

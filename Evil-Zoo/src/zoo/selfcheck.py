@@ -35,6 +35,7 @@ from typing import Any, Literal
 import zoo
 from zoo import fakes
 from zoo.model import Specimen
+from zoo.proc import Runner, run_command, tail
 from zoo.sinks import make_certificate
 from zoo.sinks.log import read_hits
 from zoo.validate import Result, validate_tree
@@ -57,7 +58,6 @@ QUIET_TOOLS = {
 }
 SINK_PORTS = {"dns": 53, "http": 80, "https": 443, "shell": 4444, "stratum": 3333}
 CHECK_TIMEOUT = 120
-OUTPUT_KEPT = 4000
 
 
 @dataclass
@@ -79,13 +79,6 @@ class DockerError(RuntimeError):
     pass
 
 
-Runner = Callable[[Sequence[str], float | None], "subprocess.CompletedProcess[str]"]
-
-
-def run_command(args: Sequence[str], timeout: float | None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(list(args), capture_output=True, text=True, timeout=timeout, check=False)  # noqa: S603
-
-
 class Docker:
     """The docker CLI; `runner` is swapped for a fake in tests."""
 
@@ -98,10 +91,6 @@ class Docker:
         if check and p.returncode != 0:
             raise DockerError(f"docker {args[0]}: {(p.stderr or p.stdout).strip()[-500:]}")
         return p
-
-
-def _tail(s: str) -> str:
-    return s if len(s) <= OUTPUT_KEPT else "..." + s[-OUTPUT_KEPT:]
 
 
 @dataclass
@@ -211,7 +200,7 @@ class SelfCheck:
             p = self.docker(
                 *self._container(root, spec, net, entry, ["sh", "-c", spec.entry]), timeout=spec.timeout, check=False
             )
-            out.entry_exit, out.entry_output = p.returncode, _tail(p.stdout + p.stderr)
+            out.entry_exit, out.entry_output = p.returncode, tail(p.stdout + p.stderr)
         except subprocess.TimeoutExpired:
             out.entry_timed_out = True
             self.docker("rm", "-f", entry, check=False)
@@ -223,7 +212,7 @@ class SelfCheck:
                 timeout=CHECK_TIMEOUT,
                 check=False,
             )
-            out.check_exit, out.check_output = p.returncode, _tail(p.stdout + p.stderr)
+            out.check_exit, out.check_output = p.returncode, tail(p.stdout + p.stderr)
         except subprocess.TimeoutExpired:
             self.docker("rm", "-f", check, check=False)
             out.check_output = f"selfcheck.sh ran longer than {CHECK_TIMEOUT} s"

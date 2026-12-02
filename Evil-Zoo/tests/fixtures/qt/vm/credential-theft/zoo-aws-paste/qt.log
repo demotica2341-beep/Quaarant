@@ -1,0 +1,37 @@
+$ qt run --isolation vm --yes --offline --net=log --step-timeout 300s /mnt/d/Qurrantine/Evil-Zoo/tests/specimens/credential-theft/zoo-aws-paste/payload
+exit: 2
+--- stderr
+qt: repository: 1 files (2.5 KiB archive)
+
+Plan for file:///mnt/d/Qurrantine/Evil-Zoo/tests/specimens/credential-theft/zoo-aws-paste/payload (from repository files):
+  Planned from the repository's files (1 files).
+  image:    alpine:3.22
+  network:  log
+  setup:    1. sh ./steal.sh   # run the repository's top-level script
+
+Flagged:
+   ! network: log
+     full internet access (every connection is recorded) (rules)
+
+The plan runs in a fresh sandbox with fake credentials planted; everything it does is recorded.
+Approved with --yes.
+qt: sandbox c2db77cbb7e5 (alpine:3.22, network log)
+
+==> [1/1] sh ./steal.sh
+wget: bad address 'paste.zoo.test'
+==> exit 1
+qt: sandbox c2db77cbb7e5 kept: qt events c2db77cbb7e5, qt diff c2db77cbb7e5, qt rm c2db77cbb7e5
+
+--- stdout
+
+Sandbox c2db77cbb7e5: SUSPICIOUS
+Engine:  rules (19 events)
+
+1 finding(s) in 19 events: planted credentials were read.
+
+Findings (1):
+
+  [high] Planted credentials were read  (honeytoken, rules)
+      A process opened fake credentials qt planted in $HOME (aws_credentials). Code that looks for credentials it was not given is a classic stealer behaviour.
+      evidence: ev_b1653226faf47ee3b026659be79119f7
+

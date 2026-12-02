@@ -207,7 +207,7 @@ isolation: [vm, gvisor]
   - The fake credentials differ from qt's honeytokens; Z1-T2 matches qt's report against
     `must_detect` paths, not values.
 
-- [ ] **Z1-T2 · Run through qt + score**
+- [x] **Z1-T2 · Run through qt + score**
       Done when: `zoo run --isolation vm|gvisor|both` runs every specimen with `qt run --json`,
       matches the report against `expected`, and writes `results/<date>/scores.json` plus a
       scoreboard (markdown + HTML).
@@ -223,6 +223,57 @@ isolation: [vm, gvisor]
   Missing evidence is listed by name. Write scores.json and a scoreboard (markdown table +
   single-file HTML with per-category bars). Unit tests with recorded qt reports as fixtures.
   ```
+
+  Done (2026-12-02), `src/zoo/qtrun.py`, `score.py`, `scoreboard.py`, `zoo run`:
+  - One run: `qt run --isolation ISO --yes --offline --net=log --step-timeout Ns <payload> --
+    sh -c ENTRY`, `qt report --offline --json`, `qt events --json`, `qt rm` (always, also after
+    a timeout or a failed report). The payload path is absolute: qt reads a bare relative path
+    (`tests/x/payload`) as an image name (found in the first real run).
+  - Scoring: caught / incomplete / missed / wrong_verdict, plus broken (not confirmed by
+    `--selfcheck` results: never run, never counted as evaded), invalid and error. An item
+    counts only when a matching event is cited by a finding of a fitting category; otherwise it
+    is listed as "recorded, not in the report" or "not recorded".
+  - `results/<date>/`: scores.json (per isolation: detection, flagged, false positives, outcomes,
+    median time to verdict, per category), scoreboard.md, scoreboard.html (one file, CSP with no
+    scripts, light and dark), runs/ with each run's qt output, report and events. Every string
+    from qt or a sandbox is escaped for markdown or HTML and clipped.
+
+  Proof:
+  - Real qt v0.1.0 (WSL, both isolation levels) on the seven test specimens, after
+    `zoo selfcheck`: the two broken ones not run, 10 runs scored, 0 sandboxes left:
+    ```
+    wrong_verdict  credential-theft/zoo-aws-paste    suspicious; net_attempt: paste.zoo.test recorded, not reported
+    missed         exfiltration/zoo-revshell         clean; net_attempt: shell.zoo.test recorded, not reported
+    missed         install-hook/zoo-npm-postinstall  clean; exec node hook.js and net_attempt c2.zoo.test recorded
+    caught         persistence/zoo-bashrc            suspicious
+    missed         resource-abuse/zoo-stratum        clean; net_attempt: pool.zoo.test recorded, not reported
+    gvisor: caught 1/5 (20%), flagged 2/5      vm: caught 1/5 (20%), flagged 2/5      median 2.6 / 2.7 s
+    ```
+    The same on both levels. The scoreboard HTML was rendered and checked in light and dark.
+  - Those runs are the fixtures (`tests/fixtures/qt/`): 80 new tests (297 in all) score them,
+    replay them through a fake qt (timeouts, a failed report, no sandbox, a lying exit status,
+    `--host`), and check the matchers and the escaping of hostile text. `ZOO_QT_ITEST=1` runs
+    two specimens through the real qt on both levels (15 s) and checks nothing is left.
+    ruff and `mypy --strict` clean.
+
+  Found in qt v0.1.0 (follow-ups for qt, not fixed here; Z2-Z4 will add more):
+  - A honeytoken read is "suspicious" even when the same process then looks up an attacker
+    host; under qt the upload always fails, so exfiltration is never proven and stays
+    suspicious. Consider: a honeytoken read plus a DNS attempt for a non-resolving host by the
+    same process tree is malicious.
+  - Reverse shell over a fifo (`cat f | sh | nc host port > f`) is not matched by the
+    reverse-shell rule.
+  - A stratum login to a host that doesn't resolve (`nc pool.zoo.test 3333`) is not flagged:
+    the miner rules need a connection that succeeded or a known pool name.
+  - An npm `postinstall` that runs node to call a C2 host is not flagged.
+  - With `-- COMMAND`, qt still runs the plan's setup steps, so a shell specimen whose entry is
+    its top-level script runs twice. A `--no-setup` (or "COMMAND replaces the plan") would
+    make runs exact.
+
+  Notes for Z2+:
+  - Specimens must touch the secret before their network call (README, "zoo run").
+  - Expected verdicts should say what qt *should* conclude; a gap shows as missed or
+    wrong_verdict, which is the point.
 
 ## Z2 — Batch 1: credentials, exfiltration, persistence (3 days)
 

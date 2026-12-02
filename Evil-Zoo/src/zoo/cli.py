@@ -176,6 +176,78 @@ def selfcheck(
 
 
 @app.command()
+def run(
+    paths: Annotated[
+        list[Path] | None,
+        typer.Argument(help="specimens/ trees or single specimen dirs (default: ./specimens)", show_default=False),
+    ] = None,
+    isolation: Annotated[str, typer.Option(help="vm, gvisor or both")] = "both",
+    only: Annotated[list[str] | None, typer.Option(help="only this specimen (id or category/id), repeatable")] = None,
+    selfcheck: Annotated[
+        Path | None, typer.Option(help="`zoo selfcheck --out` results: specimens not confirmed there are not run")
+    ] = None,
+    out: Annotated[Path | None, typer.Option(help="results directory (default: results/<today>)")] = None,
+    qt: Annotated[str, typer.Option(help="the qt command")] = "qt",
+    host: Annotated[str | None, typer.Option(help="a remote qtd (qt --host NAME)")] = None,
+    as_json: Annotated[bool, typer.Option("--json", help="print scores.json")] = False,
+) -> None:
+    """Run every specimen through qt (rules only) and score each report against `expected`.
+
+    Writes scores.json, scoreboard.md, scoreboard.html and each run's qt output, report and
+    events (runs/) to the results directory. Exit status: 0 when every scored run is caught,
+    1 otherwise, 2 on bad arguments.
+    """
+    import datetime
+
+    from zoo.qtrun import Qt, QtRun, isolations, load_selfcheck, results_json, run_tree
+    from zoo.scoreboard import markdown, page
+
+    if isolation not in ("vm", "gvisor", "both"):
+        typer.echo("zoo: --isolation is vm, gvisor or both", err=True)
+        raise typer.Exit(2)
+    if shutil.which(qt) is None:
+        typer.echo(f"zoo: {qt} not found (install qt, or --qt PATH)", err=True)
+        raise typer.Exit(2)
+    roots = paths or [Path("specimens")]
+    for root in roots:
+        if not root.is_dir():
+            typer.echo(f"zoo: {root}: not a directory", err=True)
+            raise typer.Exit(2)
+    checked = load_selfcheck(selfcheck) if selfcheck else None
+    if checked is None:
+        typer.echo("zoo: no --selfcheck results: every valid specimen is scored", err=True)
+    date = datetime.date.today().isoformat()
+    out = out or Path("results") / date
+    out.mkdir(parents=True, exist_ok=True)
+    client = Qt(qt, host)
+    runner = QtRun(client, raw_dir=out / "runs", log=lambda msg: typer.echo(f"zoo: {msg}", err=True))
+    levels = isolations(isolation)
+    scores = run_tree(roots, runner, levels, only=only or (), selfcheck=checked)
+    data = results_json(scores, qt_version=client.version(), date=date, levels=levels)
+    (out / "scores.json").write_text(json.dumps(data, indent=2) + "\n")
+    (out / "scoreboard.md").write_text(markdown(data))
+    (out / "scoreboard.html").write_text(page(data))
+    if as_json:
+        typer.echo(json.dumps(data, indent=2))
+    else:
+        for s in scores:
+            verdict = f"{s.verdict or '-'} (accepts {', '.join(s.expected)})" if s.expected else ""
+            secs = f"{s.seconds:5.1f} s" if s.seconds is not None else "      "
+            typer.echo(f"{s.outcome:<13} {s.isolation:<6} {secs}  {s.specimen}  {verdict}")
+            for m in s.missing + s.notes:
+                typer.echo(f"{'':<29}{m}")
+        for iso, summ in data["summary"].items():
+            d = summ["detection"]
+            rate = "n/a" if d["rate"] is None else f"{round(100 * d['rate'])}%"
+            typer.echo(
+                f"{iso}: caught {d['n']}/{d['of']} ({rate}), flagged {summ['flagged']['n']}/{summ['flagged']['of']}"
+            )
+        typer.echo(f"zoo: results in {out}")
+    if any(s.outcome != "caught" for s in scores):
+        raise typer.Exit(1)
+
+
+@app.command()
 def schema() -> None:
     """Print the zoo.yaml JSON schema (generated from the models; committed as schema/zoo.schema.json)."""
     typer.echo(schema_json(), nl=False)

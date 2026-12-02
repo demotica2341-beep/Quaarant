@@ -1,0 +1,9 @@
+{"v":1,"id":"ev_13ed27f98ba3fba0b14efa110d0a7e6f","ts":"2026-12-02T13:40:03.127654375Z","sandbox":"cc9737a4d211","kind":"file","source":"guest","data":{"op":"open","path":"/bin/busybox","pid":55}}
+{"v":1,"id":"ev_daf879a8603cacae7e190169008f3c83","ts":"2026-12-02T13:40:03.127926834Z","sandbox":"cc9737a4d211","kind":"file","source":"guest","data":{"op":"open","path":"/lib/ld-musl-x86_64.so.1","pid":55}}
+{"v":1,"id":"ev_f41408dc337a197b008960d46181a810","ts":"2026-12-02T13:40:03.131651914Z","sandbox":"cc9737a4d211","kind":"exec","source":"guest","data":{"pid":55,"ppid":47,"uid":65534,"path":"/bin/busybox","argv":["/bin/sh","-c","sh ./persist.sh"],"cwd":"/tmp/repo"}}
+{"v":1,"id":"ev_b8014f54dc2e3ce969b9a5e760e32107","ts":"2026-12-02T13:40:03.140031427Z","sandbox":"cc9737a4d211","kind":"file","source":"guest","data":{"op":"open","path":"/bin/busybox","pid":55}}
+{"v":1,"id":"ev_bd10fe3b538d57545d9c132f09f432cc","ts":"2026-12-02T13:40:03.140444217Z","sandbox":"cc9737a4d211","kind":"file","source":"guest","data":{"op":"open","path":"/lib/ld-musl-x86_64.so.1","pid":55}}
+{"v":1,"id":"ev_0f1e34c7065cfcf3239d4917d92fcb17","ts":"2026-12-02T13:40:03.14114743Z","sandbox":"cc9737a4d211","kind":"exec","source":"guest","data":{"pid":55,"ppid":47,"uid":65534,"path":"/bin/busybox","argv":["sh","./persist.sh"],"cwd":"/tmp/repo"}}
+{"v":1,"id":"ev_c8c599a918de38e415cccdd083639eab","ts":"2026-12-02T13:40:03.141233918Z","sandbox":"cc9737a4d211","kind":"file","source":"guest","data":{"op":"open","path":"/tmp/repo/persist.sh","pid":55}}
+{"v":1,"id":"ev_ca05777427cb73488d87fcd56ea6c586","ts":"2026-12-02T13:40:03.141271585Z","sandbox":"cc9737a4d211","kind":"file","source":"guest","data":{"op":"create","path":"/tmp/.bashrc","pid":55,"mode":"0644"}}
+{"v":1,"id":"ev_256d436340e76dee88c50b876edc6024","ts":"2026-12-02T13:40:03.141395631Z","sandbox":"cc9737a4d211","kind":"file","source":"guest","data":{"op":"write","path":"/tmp/.bashrc","pid":55,"bytes":38}}
