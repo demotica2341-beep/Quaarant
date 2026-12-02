@@ -57,6 +57,71 @@ def validate(
         raise typer.Exit(1)
 
 
+def _port(value: int) -> int | None:
+    return None if value < 0 else value
+
+
+@app.command()
+def sinks(
+    bind: Annotated[
+        str, typer.Option(help="address to listen on (keep it loopback outside a container)")
+    ] = "127.0.0.1",
+    answer: Annotated[
+        str | None, typer.Option(help="address *.zoo.test resolves to (default: --bind, or 127.0.0.1)")
+    ] = None,
+    dns_port: Annotated[int, typer.Option(help="DNS, UDP and TCP (-1: off, 0: any free port)")] = 5353,
+    http_port: Annotated[int, typer.Option(help="HTTP: paste site, C2, registry, /files/")] = 8080,
+    https_port: Annotated[int, typer.Option(help="HTTPS, self-signed for *.zoo.test")] = 8443,
+    shell_port: Annotated[int, typer.Option(help="reverse-shell listener")] = 4444,
+    stratum_port: Annotated[int, typer.Option(help="fake mining pool (stratum)")] = 3333,
+    serve: Annotated[Path | None, typer.Option(help="directory served at /files/NAME (staged downloads)")] = None,
+    log: Annotated[Path | None, typer.Option(help="append hits here as JSON lines (default: stdout)")] = None,
+    duration: Annotated[float | None, typer.Option(help="stop after this many seconds")] = None,
+) -> None:
+    """Run the local "attacker" servers; every hit is logged as one JSON line."""
+    import asyncio
+    import contextlib
+    import ipaddress
+    import signal
+
+    from zoo.sinks import SinkConfig, Sinks
+    from zoo.sinks.log import HitLog
+
+    if not ipaddress.ip_address(bind).is_loopback:
+        typer.echo(f"zoo: sinks listen on {bind}, beyond this machine's loopback", err=True)
+    cfg = SinkConfig(
+        bind=bind,
+        answer=answer,
+        dns_port=_port(dns_port),
+        http_port=_port(http_port),
+        https_port=_port(https_port),
+        shell_port=_port(shell_port),
+        stratum_port=_port(stratum_port),
+        serve_dir=serve,
+    )
+    hits = HitLog(log)
+
+    async def main() -> None:
+        s = Sinks(cfg, hits)
+        ports = await s.start()
+        ready = {"ready": True, "bind": bind, "answer": cfg.answer_address(), "ports": ports, "log": str(log or "-")}
+        typer.echo(json.dumps(ready), err=True)
+        for note in s.notes:
+            typer.echo(f"zoo: {note}", err=True)
+        stop = asyncio.Event()
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            loop.add_signal_handler(sig, stop.set)
+        with contextlib.suppress(TimeoutError):  # --duration ran out
+            await asyncio.wait_for(stop.wait(), duration)
+        await s.close()
+
+    try:
+        asyncio.run(main())
+    finally:
+        hits.close()
+
+
 @app.command()
 def schema() -> None:
     """Print the zoo.yaml JSON schema (generated from the models; committed as schema/zoo.schema.json)."""

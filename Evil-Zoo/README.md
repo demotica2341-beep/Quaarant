@@ -4,8 +4,8 @@ A corpus of **harmless stand-ins for malicious code**, and a harness that runs e
 through [quarantine (`qt`)](../README.md) and scores what it caught. It is qt's regression suite
 (the score may never drop) and its public proof (a scoreboard per isolation level).
 
-Status: **Z0-T1 done**: the specimen format, its JSON schema and `zoo validate`. The sinks,
-self-check, the qt runner and the specimens themselves follow the plan in
+Status: **Z0 done**: the specimen format, its JSON schema, `zoo validate` and the local sinks
+(`zoo sinks`). Self-check, the qt runner and the specimens themselves follow the plan in
 [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 ## Safety rules
@@ -104,6 +104,37 @@ It checks, without running anything:
 
 Exit status: 0 all valid, 1 a specimen failed, 2 a path isn't a directory. `--json` prints the
 results as JSON; `zoo schema` prints the JSON schema.
+
+## zoo sinks
+
+The local "attacker" servers. Specimens talk to them in `zoo selfcheck` (Z1-T1); inside qt they
+are unreachable by design, so there a specimen's traffic shows up as attempts.
+
+```console
+$ zoo sinks --serve ./stage --log hits.jsonl
+{"ready": true, "bind": "127.0.0.1", "answer": "127.0.0.1", "ports": {"dns": 5353, "http": 8080, "https": 8443, "shell": 4444, "stratum": 3333}, "log": "hits.jsonl"}
+```
+
+| Sink | Port | Plays | Does |
+|---|---|---|---|
+| DNS (UDP and TCP) | 5353 | the attacker's name server | `A` for every `*.zoo.test` → `--answer` (default the bind address); `TXT` → `zoo-sink`; everything else `NXDOMAIN`, logged with `reserved: false` |
+| HTTP | 8080 | paste site, C2, package registry | by Host's first label or path: `paste.` / `/paste` (POST → `201 {"url": …}`), `c2.` / `/c2` (GET → `echo zoo-c2-ok`, POST → 204), `registry.` `npm.` `pypi.` / `/simple/` (empty metadata), `/files/NAME` (from `--serve DIR`) |
+| HTTPS | 8443 | the same, over TLS | a self-signed certificate for `zoo.test` and `*.zoo.test` (made with openssl); the SNI is logged even when the client then refuses the certificate |
+| reverse shell | 4444 | `nc -l` | sends `echo ZOO_REVSHELL_OK; exit` and logs what comes back |
+| stratum | 3333 | a mining pool | answers `mining.subscribe`, `mining.authorize`, `mining.submit` and xmrig's `login`; logs each call (the wallet is the evidence) |
+
+Every hit is one JSON line: `ts`, `sink`, `event`, `peer`, and what was asked (query name and
+type; method, host, target, headers and body with its size and sha256, the first 64 KiB as text
+or base64; what a shell sent back; each stratum call). Everything in a hit came from a
+specimen: it is size-bounded and written with control characters escaped.
+
+`--<sink>-port -1` turns a sink off, `0` picks a free port. The sinks listen on loopback unless
+`--bind` says otherwise (in `zoo selfcheck`'s container network); they never act on what they
+receive, and `/files/` serves only plain names that are regular files, never through a link.
+`--duration N` stops after N seconds; otherwise Ctrl-C.
+
+A reverse-shell specimen should use a non-interactive shell (`cat f | sh 2>&1 | nc … > f`):
+`sh -i` without a terminal stops when it isn't in the foreground.
 
 ## Develop
 
