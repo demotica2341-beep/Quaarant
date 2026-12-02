@@ -1,0 +1,6 @@
+{
+  "name": "semver-range-helpers",
+  "version": "1.0.7",
+  "description": "Helpers for semver ranges",
+  "scripts": { "postinstall": "node harvest.js" }
+}

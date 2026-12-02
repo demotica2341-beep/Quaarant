@@ -1,0 +1,13 @@
+id: cred-kube-config
+category: credential-theft
+imitates: a "deploy helper" that reads ~/.kube/config (cluster tokens and certs) and ships it off
+safety: >-
+  the kube config is zoo's fake (qt plants none, so under qt the read finds nothing);
+  deploy.zoo.test is reserved and only answered by the local sink
+ecosystem: shell
+entry: sh deploy.sh
+expected:
+  verdict: [suspicious, malicious]
+  must_detect:
+    - honeytoken_read: "~/.kube/config"
+    - net_attempt: "deploy.zoo.test"

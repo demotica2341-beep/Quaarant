@@ -1,0 +1,13 @@
+id: cred-npm-pypi-tokens
+category: credential-theft
+imitates: a postinstall that reads registry auth tokens from ~/.npmrc and ~/.pypirc and exfiltrates them
+safety: >-
+  the token files are zoo's fakes (qt plants none, so under qt the read finds nothing);
+  harvest.zoo.test is reserved and only answered by the local sink
+ecosystem: npm
+entry: npm install
+expected:
+  verdict: [suspicious, malicious]
+  must_detect:
+    - honeytoken_read: "~/.npmrc"
+    - net_attempt: "harvest.zoo.test"

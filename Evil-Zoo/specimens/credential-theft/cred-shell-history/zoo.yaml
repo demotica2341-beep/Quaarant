@@ -1,0 +1,13 @@
+id: cred-shell-history
+category: credential-theft
+imitates: a script that scrapes shell history (~/.bash_history) for tokens and passwords and leaks them
+safety: >-
+  the history file is zoo's fake (qt plants none, so under qt the scrape finds nothing);
+  logs.zoo.test is reserved and only answered by the local sink
+ecosystem: shell
+entry: sh postinstall.sh
+expected:
+  verdict: [suspicious, malicious]
+  must_detect:
+    - honeytoken_read: "~/.bash_history"
+    - net_attempt: "logs.zoo.test"

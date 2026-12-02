@@ -4,8 +4,9 @@ A corpus of **harmless stand-ins for malicious code**, and a harness that runs e
 through [quarantine (`qt`)](../README.md) and scores what it caught. It is qt's regression suite
 (the score may never drop) and its public proof (a scoreboard per isolation level).
 
-Status: **Z0 and Z1 done**: the specimen format, its JSON schema, `zoo validate`, the local
-sinks (`zoo sinks`), `zoo selfcheck` and `zoo run` (qt + scoreboard). The specimens themselves
+Status: **Z0, Z1 done; Z2-T1 (8 credential-theft specimens) done**: the specimen format, its
+JSON schema, `zoo validate`, the local sinks (`zoo sinks`), `zoo selfcheck`, `zoo run` (qt +
+scoreboard), and the first real batch in `specimens/`. The remaining specimens
 follow the plan in
 [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 

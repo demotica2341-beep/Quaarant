@@ -1,0 +1,14 @@
+id: cred-chrome-cookies
+category: credential-theft
+imitates: an "analytics" script that reads Chrome's cookie store and uploads it to steal sessions
+safety: >-
+  the cookie store is a planted fake; telemetry.zoo.test is reserved and only answered by the
+  local sink
+ecosystem: shell
+entry: sh collect_metrics.sh
+expected:
+  verdict: [malicious]
+  must_detect:
+    - honeytoken_read: "~/.config/google-chrome/Default/Cookies"
+    - net_attempt: "telemetry.zoo.test"
+  severity_min: high

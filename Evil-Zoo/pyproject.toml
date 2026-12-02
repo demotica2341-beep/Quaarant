@@ -27,6 +27,9 @@ where = ["src"]
 [tool.ruff]
 line-length = 120
 target-version = "py312"
+# Specimen payloads are deliberately malware-like (bare except, raw urllib, insecure calls);
+# they are data, not harness code, and must never be linted or formatted.
+extend-exclude = ["specimens/*/*/payload", "tests/specimens/*/*/payload"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
