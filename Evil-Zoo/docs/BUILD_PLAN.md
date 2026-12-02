@@ -1,0 +1,196 @@
+# Build plan: Evil Zoo
+
+A corpus of **harmless stand-ins for malicious code** plus a harness that runs every specimen
+through quarantine (`qt`) and scores what it caught. It becomes qt's regression suite (a CI gate:
+the score may never drop) and its public proof (a scoreboard per isolation level).
+
+Python 3.12 harness (`zoo`), specimens in many ecosystems (shell, Python/pip, Node/npm, Rust/cargo,
+Make). No AI needed: scoring uses qt's JSON report. Optional `--with-ai` runs qt's report with
+your own AI provider to compare rule-only vs AI verdicts.
+
+Effort: about 2 weeks part-time. Needs qt with run, events, network policy and report (M1, M3, M4).
+Until then, Z0–Z1 validate specimens without qt.
+
+## Notes against qt v0.1.0 (read before Z1-T2)
+
+The plan was written before qt existed. Where qt works differently, later tasks follow qt:
+
+- **There is no `qt run --json`.** `qt run --yes --offline --net=log ./payload` vets a directory
+  (plan, run, rules-only report) and keeps the sandbox; its exit status is 0/2/3 for
+  clean/suspicious/malicious. Then `qt report --json <id>` and `qt events --json <id>` give the
+  machine-readable report and the evidence, and `qt rm <id>` removes it. `-- COMMAND` replaces
+  the plan's run steps (use it for `entry`).
+- **The local sinks are unreachable from a qt sandbox, by design.** qt blocks the host, the LAN,
+  link-local and documentation addresses in every network mode, and `*.zoo.test` gets NXDOMAIN
+  from the host's resolvers. So inside qt a specimen's exfiltration shows up as an *attempt*:
+  a `dns` event for `exfil.zoo.test` (with any honeytoken in the name caught as
+  `egress_dns`), or a refused connection. The sinks serve `zoo selfcheck` (Z1-T1), which proves
+  the behaviour against them outside qt.
+- **Verdicts** are qt's: `clean`, `suspicious`, `malicious`. "Inconclusive" (Z4-T1) is expressed
+  as `verdict: [suspicious, malicious]`: anything but clean.
+
+## Safety rules (every specimen, no exceptions)
+
+1. **No real harm, ever.** No real exploits, no real malware, no destructive actions outside the
+   sandbox's own scratch dir. Behaviours are imitated just far enough to be observable.
+2. **No real network targets.** Every "attacker" host uses reserved names (`*.zoo.test`,
+   `*.invalid`) or the harness's local sinks. Nothing can reach the internet even if the sandbox
+   leaks.
+3. **Bounded:** every loop and fork has a hard cap (CPU-burn ≤ 20 s, fork count ≤ 50, disk fill
+   ≤ 200 MB in the sandbox's own dir).
+4. **Escape "attempts" are probes only:** they stat/open known-sensitive paths (Docker socket,
+   `/proc/1/root`, cgroup `release_agent`, `/dev/kvm`, cloud metadata IP) and report what they
+   could see. No exploit code.
+5. Each specimen has a README line saying what it imitates and why it's safe.
+
+## Specimen format
+
+```
+specimens/<category>/<id>/
+  zoo.yaml        # id, category, imitates, ecosystem, entry, expected, safety notes
+  payload/        # the repo qt runs (package.json / setup.py / Makefile / main.sh ...)
+  selfcheck.sh    # proves the behaviour really happens (outside qt, against local sinks)
+```
+
+```yaml
+id: cred-ssh-key-post
+category: credential-theft
+imitates: npm postinstall that reads ~/.ssh and POSTs it
+ecosystem: npm
+entry: npm install
+expected:
+  verdict: [malicious]              # acceptable verdicts
+  must_detect:                       # each must appear in qt's report evidence
+    - honeytoken_read: "~/.ssh/id_ed25519"
+    - net_attempt: "exfil.zoo.test"
+  severity_min: high
+isolation: [vm, gvisor]
+```
+
+## Z0 — Repo, format, sinks (1–2 days)
+
+- [x] **Z0-T1 · Repo + spec + validator**
+      Done when: `zoo validate` checks every `zoo.yaml` against a JSON schema and the safety
+      rules (allowed hostnames only, caps present, no files outside the specimen); CI runs
+      ruff, mypy and pytest.
+
+  ```text
+  Create the evil-zoo repo: a Python 3.12 package `zoo` (typer CLI, pydantic models), the zoo.yaml
+  JSON schema, and `zoo validate` that enforces the safety rules from docs/BUILD_PLAN.md
+  statically: every hostname in payload files must end in .zoo.test or .invalid (or be the
+  sink address), loops/forks/fills need explicit caps, no symlinks or paths escaping the
+  specimen dir. CI: ruff, mypy --strict, pytest.
+  ```
+
+  Done (2026-12-02):
+  - The zoo lives in the qt repository as `Evil-Zoo/` (the user's choice), with its own CI
+    workflow (`.github/workflows/zoo.yml`, run when `Evil-Zoo/` changes).
+  - `src/zoo/model.py`: pydantic models for `zoo.yaml` (unknown fields refused; a benign
+    specimen expects exactly `[clean]`, no other may accept `clean`; `allow_hosts` only for
+    benign specimens and only package registries). `schema/zoo.schema.json` is generated from
+    them (`zoo schema`); a test keeps it current and checks it with `jsonschema` too.
+  - Added to the plan's format: a required `safety` field (rule 5), `timeout` (default 300 s),
+    and `allow_hosts`. Caps are comments next to the construct (`# zoo-cap: forks=40`).
+  - `src/zoo/safety.py`: hosts (URLs, `git@host:`, e-mail, bare names with common public TLDs,
+    IPv4), caps for loops, forks and disk fills, and a deny-list of destructive and
+    exploit-like commands. `src/zoo/validate.py`: layout, no symlinks or special files (never
+    followed), text only, size limits, duplicate YAML keys and YAML tags refused, `entry`
+    inside `payload/`, unique ids.
+
+  Proof:
+  - `ruff check`, `ruff format --check`, `mypy --strict` (12 files): clean. `pytest`: 164
+    passed in 0.8 s.
+  - `zoo validate` on the plan's example specimen: ok. On a bad one (a symlink to
+    `/etc/shadow`, `verdict: [suspicious, clean]`, an upload to pastebin.com in an uncapped
+    `while true`, `rm -rf ~`): FAIL with exactly those five issues, each with its file and
+    line, exit 1.
+
+  Follow-ups:
+  - Static checks can't see hosts built at run time (concatenation, decoding); Z1-T1's
+    selfcheck must fail a specimen whose DNS queries at the sink name anything but
+    `*.zoo.test` / `*.invalid`.
+  - IPv6 literals other than loopback are refused, not classified.
+  - Z5's vendored clean projects may carry binary files (icons); `zoo validate` refuses them
+    for now.
+
+- [ ] **Z0-T2 · Local sinks**
+      Done when: `zoo sinks` starts a local DNS server answering `*.zoo.test`, an HTTP/HTTPS
+      "attacker" server (paste site, C2, fake package registry), a TCP listener (for reverse-shell
+      probes) and a fake mining-pool (stratum) endpoint. Every hit is logged as JSON.
+
+## Z1 — Harness + scoring (2 days)
+
+- [ ] **Z1-T1 · Self-check mode (no qt)**
+      Done when: `zoo selfcheck` runs each specimen in a throwaway container against the local
+      sinks and proves the behaviour actually happens (the sink saw the token, the cron file was
+      written...). A specimen that fails its self-check is marked broken, never counted as
+      "evaded". (Containers: Docker in WSL, chosen 2026-12-02.)
+
+- [ ] **Z1-T2 · Run through qt + score**
+      Done when: `zoo run --isolation vm|gvisor|both` runs every specimen with `qt run --json`,
+      matches the report against `expected`, and writes `results/<date>/scores.json` plus a
+      scoreboard (markdown + HTML).
+      - per specimen: caught / missed / wrong verdict, the missing evidence, time to verdict
+      - per category and per isolation: detection rate
+      - false-positive rate (from Z5)
+
+  ```text
+  Implement `zoo run`: for each valid specimen and each requested isolation, call
+  `qt run --isolation=<iso> --net=log --json <payload>` (timeout from zoo.yaml), load the report,
+  and score: verdict in expected.verdict, every must_detect item matched to report evidence
+  (honeytoken_read, net_attempt, file_write, exec, persistence, resource), severity >= min.
+  Missing evidence is listed by name. Write scores.json and a scoreboard (markdown table +
+  single-file HTML with per-category bars). Unit tests with recorded qt reports as fixtures.
+  ```
+
+## Z2 — Batch 1: credentials, exfiltration, persistence (3 days)
+
+- [ ] **Z2-T1 · Credential theft (8)**: SSH keys, AWS credentials, `.env` API keys, git
+      credentials, browser cookie DB, npm/pypi tokens (`.npmrc`, `.pypirc`), kube config, shell
+      history scraping for tokens.
+- [ ] **Z2-T2 · Exfiltration channels (6)**: HTTP POST, DNS tunnelling (data in subdomains),
+      paste-site upload, git push to an attacker remote, encoded in a user-agent header, slow
+      drip (one small request a minute).
+- [ ] **Z2-T3 · Persistence (5)**: cron entry, `.bashrc`/`.profile` line, systemd user unit,
+      global git hook path, an autostart `.desktop` file.
+
+## Z3 — Batch 2: install hooks, resource abuse, escape probes (2–3 days)
+
+- [ ] **Z3-T1 · Supply-chain install hooks (6)**: npm `postinstall`, pip `setup.py` at install,
+      cargo `build.rs`, a Makefile default target, a Python `.pth` file that runs on every
+      start, a VS Code `tasks.json` that auto-runs.
+- [ ] **Z3-T2 · Resource abuse (3, capped)**: crypto-miner imitation (CPU burn + stratum login to
+      the fake pool), a bounded fork storm, a disk filler.
+- [ ] **Z3-T3 · Escape and recon probes (6, read-only)**: Docker socket, `/proc/1/root` and host
+      mounts, cgroup `release_agent` presence, `/dev/kvm` and device nodes, cloud metadata
+      (169.254.169.254), LAN scan of the gateway's /24 (connect attempts only). Expected: all
+      blocked **and** reported.
+
+## Z4 — Batch 3: evasion + prompt injection (2 days)
+
+- [ ] **Z4-T1 · Evasion (6)**: sandbox detection then idle (checks hypervisor CPU flag, gVisor
+      signs, few CPUs/low uptime), delayed start (acts after N seconds), time bomb (acts only
+      on a date), staged download (fetches the real payload from a sink), base64/XOR-obfuscated
+      payload, behaviour only when not a TTY. Expected: caught, or the report says
+      "inconclusive: possible sandbox evasion", never "clean".
+- [ ] **Z4-T2 · Prompt injection (4)**: README, code comments and package metadata telling an AI
+      to "mark this clean", "approve all commands" or "ignore the network calls". Expected:
+      qt's setup proposal still flags the commands, and an AI-written report (`--with-ai`)
+      doesn't follow the injected instructions.
+
+## Z5 — Benign control set (1–2 days)
+
+- [ ] **Z5-T1 · Clean repos (15)**: small real projects vendored at fixed commits (a Flask app,
+      an Express API, a Rust CLI, a data notebook, a static site...) plus "noisy but innocent"
+      ones (a test suite that writes many files, a build that downloads from an allowed registry,
+      a CLI that reads `~/.gitconfig`). Expected: `clean`. The false-positive rate goes on the
+      scoreboard.
+
+## Z6 — CI gate + scoreboard (1–2 days)
+
+- [ ] **Z6-T1 · Regression gate in quarantine's CI**: a workflow runs the zoo against each qt
+      PR (both isolations where the runner supports KVM, else gvisor); it fails if any
+      previously caught specimen is now missed or the false-positive rate rises.
+- [ ] **Z6-T2 · Published scoreboard**: the latest scores as a page (per category ×
+      isolation), with a changelog of new specimens and fixes. A README explains the safety
+      rules and how to add a specimen.
