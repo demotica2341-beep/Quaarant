@@ -43,11 +43,14 @@ class SinkConfig:
 
 
 def make_certificate(state_dir: Path) -> tuple[Path, Path] | None:
-    """A self-signed certificate for zoo.test and *.zoo.test (openssl), or None without openssl."""
+    """A self-signed certificate for zoo.test and *.zoo.test: the one already in state_dir, or a new
+    one made with openssl; None if there is neither."""
+    cert, key = state_dir / "sink-cert.pem", state_dir / "sink-key.pem"
+    if cert.is_file() and key.is_file():
+        return cert, key
     openssl = shutil.which("openssl")
     if openssl is None:
         return None
-    cert, key = state_dir / "sink-cert.pem", state_dir / "sink-key.pem"
     subprocess.run(  # noqa: S603 - fixed arguments, openssl from PATH
         [
             openssl, "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes",

@@ -340,7 +340,7 @@ def test_cli_sinks(tmp_path: Path) -> None:
     log = tmp_path / "hits.jsonl"
     args = ["--dns-port", "0", "--http-port", "0", "--https-port", "-1", "--shell-port", "-1", "--stratum-port", "-1"]
     cmd = [sys.executable, "-m", "zoo", "sinks", *args, "--log", str(log), "--duration", "3"]
-    with subprocess.Popen(cmd, stderr=subprocess.PIPE, text=True) as p:  # noqa: S603 - our own CLI
+    with subprocess.Popen(cmd, stderr=subprocess.PIPE, text=True) as p:
         assert p.stderr is not None
         ready = json.loads(p.stderr.readline())
         assert ready["ready"] and set(ready["ports"]) == {"dns", "http"}

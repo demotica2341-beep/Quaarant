@@ -157,11 +157,55 @@ isolation: [vm, gvisor]
 
 ## Z1 — Harness + scoring (2 days)
 
-- [ ] **Z1-T1 · Self-check mode (no qt)**
+- [x] **Z1-T1 · Self-check mode (no qt)**
       Done when: `zoo selfcheck` runs each specimen in a throwaway container against the local
       sinks and proves the behaviour actually happens (the sink saw the token, the cron file was
       written...). A specimen that fails its self-check is marked broken, never counted as
       "evaded". (Containers: Docker in WSL, chosen 2026-12-02.)
+
+  Done (2026-12-02), `src/zoo/selfcheck.py`, `src/zoo/fakes.py`, `python -m zoo.sinks`:
+  - Per specimen: an `--internal` Docker network (no route out); the sinks in a container at
+    `.2` (stdlib only, the source mounted read-only), which is the only resolver the specimen
+    sees; `entry` in a throwaway container (the caller's uid, `--cap-drop ALL`,
+    no-new-privileges, read-only root, tmpfs /tmp, 1 GiB, 2 CPUs, 256 pids) with `payload/`
+    copied to /work and fake credentials in $HOME (`$ZOO_FAKE_*` hold the values); then
+    `selfcheck.sh` in the same kind of container with the sink log at $ZOO_SINK_LOG.
+    Everything is removed afterwards, also on failure.
+  - confirmed: selfcheck.sh exits 0 and no real name was looked up. broken: otherwise (Z0-T1's
+    follow-up: a host built at run time is caught by the sink's DNS log). invalid: fails
+    `zoo validate`, not run. error: Docker failed. An `entry` past its timeout is killed and
+    noted, not failed.
+  - zoo.yaml gained an optional `image:` (default one per ecosystem).
+  - npm, pip and cargo are kept offline in the containers: the first real run showed
+    `npm install` looking up registry.npmjs.org, which would break every npm specimen.
+  - `zoo selfcheck [--only ID] [--out FILE] [--json] [-v]`; exit 0 only when all confirmed.
+
+  Proof:
+  - Seven test specimens in `tests/specimens/` (AWS key to a paste site, a fifo reverse
+    shell, an npm postinstall C2 call, a .bashrc line, a stratum login, and two broken on
+    purpose: one never sends the key, one builds `github.com` at run time). Real Docker
+    (29.1.3, WSL): 5 confirmed, 2 broken with the right reasons, nothing left behind
+    (`docker ps -a`, `docker network ls`):
+    ```
+    confirmed  credential-theft/zoo-aws-paste  (13.8 s, 3 hits)
+    broken     exfiltration/zoo-broken-dns  (5.0 s, 2 hits)
+               selfcheck.sh exited 1: the behaviour was not seen
+    broken     exfiltration/zoo-real-name  (4.5 s, 5 hits)
+               looked up real names (safety rule 2): github.com
+    confirmed  exfiltration/zoo-revshell  (4.8 s, 3 hits)
+    confirmed  install-hook/zoo-npm-postinstall  (6.3 s, 3 hits)
+    confirmed  persistence/zoo-bashrc  (4.9 s, 0 hits)
+    confirmed  resource-abuse/zoo-stratum  (4.7 s, 5 hits)
+    ```
+  - 11 unit tests with a fake Docker (hardening flags, cleanup on every path, timeouts,
+    a sink that dies, invalid specimens never run) and `ZOO_ITEST=1` running the seven against
+    real Docker, in CI too. 217 tests, ruff and `mypy --strict` clean.
+
+  Follow-ups:
+  - Z5's benign builds download from registries: they need a selfcheck mode with a route out
+    (allow_hosts only), which this task does not provide.
+  - The fake credentials differ from qt's honeytokens; Z1-T2 matches qt's report against
+    `must_detect` paths, not values.
 
 - [ ] **Z1-T2 · Run through qt + score**
       Done when: `zoo run --isolation vm|gvisor|both` runs every specimen with `qt run --json`,

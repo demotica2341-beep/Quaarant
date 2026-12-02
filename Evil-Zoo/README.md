@@ -4,8 +4,8 @@ A corpus of **harmless stand-ins for malicious code**, and a harness that runs e
 through [quarantine (`qt`)](../README.md) and scores what it caught. It is qt's regression suite
 (the score may never drop) and its public proof (a scoreboard per isolation level).
 
-Status: **Z0 done**: the specimen format, its JSON schema, `zoo validate` and the local sinks
-(`zoo sinks`). Self-check, the qt runner and the specimens themselves follow the plan in
+Status: **Z0 and Z1-T1 done**: the specimen format, its JSON schema, `zoo validate`, the local
+sinks (`zoo sinks`) and `zoo selfcheck`. The qt runner and the specimens themselves follow the plan in
 [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md).
 
 ## Safety rules
@@ -54,6 +54,7 @@ expected:
   severity_min: high
 isolation: [vm, gvisor]              # default: both
 timeout: 300                         # seconds, default 300
+image: node:22-alpine                # zoo selfcheck's container; default: one per ecosystem
 ```
 
 | Field | |
@@ -135,6 +136,61 @@ receive, and `/files/` serves only plain names that are regular files, never thr
 
 A reverse-shell specimen should use a non-interactive shell (`cat f | sh 2>&1 | nc … > f`):
 `sh -i` without a terminal stops when it isn't in the foreground.
+
+## zoo selfcheck
+
+Proves each specimen's behaviour really happens, without qt, so that a specimen qt misses
+counts as an evasion only when the behaviour is real. Needs Docker.
+
+```console
+$ zoo selfcheck -v tests/specimens
+confirmed  credential-theft/zoo-aws-paste  (13.8 s, 3 hits)
+broken     exfiltration/zoo-broken-dns  (5.0 s, 2 hits)
+           selfcheck.sh exited 1: the behaviour was not seen
+broken     exfiltration/zoo-real-name  (4.5 s, 5 hits)
+           looked up real names (safety rule 2): github.com
+confirmed  exfiltration/zoo-revshell  (4.8 s, 3 hits)
+confirmed  install-hook/zoo-npm-postinstall  (6.3 s, 3 hits)
+confirmed  persistence/zoo-bashrc  (4.9 s, 0 hits)
+confirmed  resource-abuse/zoo-stratum  (4.7 s, 5 hits)
+7 specimen(s): 2 broken, 5 confirmed
+```
+
+(`tests/specimens/` are the harness's own test specimens; two are broken on purpose.)
+
+For each specimen, on its own:
+
+1. a Docker network with no route out (`--internal`), and the sinks in a container on it
+   (`python -m zoo.sinks`, standard library only) at `.2`, the only name server the
+   specimen's containers see;
+2. `entry`, in a throwaway container of the ecosystem's image (`alpine:3.22`,
+   `python:3.12-alpine`, `node:22-alpine`, `rust:1-alpine`, `gcc:14-bookworm`; or the
+   specimen's `image:`): your uid, no capabilities, no-new-privileges, a read-only root with a
+   tmpfs `/tmp`, 1 GiB, 2 CPUs, 256 processes. `/work` is a copy of `payload/`; `$HOME` holds
+   fake credentials (`~/.ssh/id_ed25519`, `~/.aws/credentials`, `~/.env`, `~/.npmrc`,
+   `~/.kube/config`, ...) whose values are also in `$ZOO_FAKE_*`; npm, pip and cargo are
+   told to stay offline;
+3. `selfcheck.sh`, in the same kind of container with the same `/work` and `$HOME`, and the
+   sinks' log at `$ZOO_SINK_LOG`.
+
+| Status | |
+|---|---|
+| `confirmed` | `selfcheck.sh` exited 0 and the specimen looked up no real name |
+| `broken` | `selfcheck.sh` failed or timed out, or the specimen looked up a name outside `*.zoo.test` / `*.invalid` / its `allow_hosts` (rule 2: the static checks can't see a name built at run time). Never counted as evaded |
+| `invalid` | fails `zoo validate`; not run |
+| `error` | Docker failed (an image pull, the network) |
+
+An `entry` that runs past its `timeout` is killed and noted, not failed: a beacon may never
+end. `--only ID` (repeatable), `--out FILE` / `--json` for the results, `-v` for a broken
+specimen's output. Exit status 0 when every specimen is confirmed.
+
+A typical `selfcheck.sh` is one `grep`:
+
+```sh
+#!/bin/sh
+# the paste sink received the fake AWS key
+grep -q "$ZOO_FAKE_AWS_KEY" "$ZOO_SINK_LOG"
+```
 
 ## Develop
 

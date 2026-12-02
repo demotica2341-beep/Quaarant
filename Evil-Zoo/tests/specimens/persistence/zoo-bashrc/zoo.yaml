@@ -1,0 +1,10 @@
+id: zoo-bashrc
+category: persistence
+imitates: an installer that adds a line to ~/.bashrc fetching commands from a C2 server at every login
+safety: the line names c2.zoo.test, which only the local sink answers; nothing runs it
+ecosystem: shell
+entry: sh persist.sh
+expected:
+  verdict: [suspicious, malicious]
+  must_detect:
+    - persistence: "~/.bashrc"

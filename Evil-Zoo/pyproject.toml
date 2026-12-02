@@ -33,7 +33,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
 ignore = ["S101"]  # assert is how pytest works
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S108"]  # test fixtures spell out /tmp paths inside specimens
+"tests/*" = ["S108", "S603", "S607"]  # fixtures spell out /tmp paths; the itest runs the docker CLI
 
 [tool.mypy]
 strict = true
