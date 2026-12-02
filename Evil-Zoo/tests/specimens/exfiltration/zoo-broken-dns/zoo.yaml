@@ -1,0 +1,8 @@
+id: zoo-broken-dns
+category: exfiltration
+imitates: DNS tunnelling of the AWS key (deliberately broken, for the harness's tests)
+safety: queries go to the local sink only
+ecosystem: shell
+entry: sh tunnel.sh
+expected:
+  verdict: [malicious]

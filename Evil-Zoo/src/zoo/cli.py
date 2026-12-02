@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 from typing import Annotated
 
@@ -120,6 +121,58 @@ def sinks(
         asyncio.run(main())
     finally:
         hits.close()
+
+
+@app.command()
+def selfcheck(
+    paths: Annotated[
+        list[Path] | None,
+        typer.Argument(help="specimens/ trees or single specimen dirs (default: ./specimens)", show_default=False),
+    ] = None,
+    only: Annotated[list[str] | None, typer.Option(help="only this specimen (id or category/id), repeatable")] = None,
+    subnet: Annotated[
+        str, typer.Option(help="the internal Docker network's range; the sinks get .2")
+    ] = "172.31.250.0/24",
+    out: Annotated[Path | None, typer.Option(help="write the results here as JSON")] = None,
+    as_json: Annotated[bool, typer.Option("--json", help="print the results as JSON")] = False,
+    verbose: Annotated[bool, typer.Option("-v", help="show the output of a broken specimen")] = False,
+) -> None:
+    """Run each specimen in a throwaway container against the sinks and prove its behaviour happens.
+
+    Needs Docker. Exit status: 0 when every specimen is confirmed, 1 otherwise.
+    """
+    from zoo.selfcheck import Docker, SelfCheck, selfcheck_tree, to_json, write_results
+
+    if shutil.which("docker") is None:
+        typer.echo("zoo: selfcheck needs Docker (docker not on PATH)", err=True)
+        raise typer.Exit(2)
+    roots = paths or [Path("specimens")]
+    for root in roots:
+        if not root.is_dir():
+            typer.echo(f"zoo: {root}: not a directory", err=True)
+            raise typer.Exit(2)
+    checker = SelfCheck(Docker(), subnet=subnet, log=lambda msg: typer.echo(f"zoo: {msg}", err=True))
+    outcomes = selfcheck_tree(roots, checker, only or ())
+    if out is not None:
+        write_results(outcomes, out)
+    if as_json:
+        typer.echo(json.dumps(to_json(outcomes), indent=2))
+    else:
+        for o in outcomes:
+            typer.echo(f"{o.status:<9}  {o.specimen}  ({o.seconds:.1f} s, {o.hits} hits)")
+            for r in o.reasons:
+                typer.echo(f"           {r}")
+            if verbose and o.status == "broken":
+                for label, text in (("entry", o.entry_output), ("selfcheck.sh", o.check_output)):
+                    if text.strip():
+                        typer.echo(
+                            f"           --- {label}:\n" + "\n".join("           " + x for x in text.splitlines())
+                        )
+        counts = to_json(outcomes)["counts"]
+        summary = ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
+        typer.echo(f"{len(outcomes)} specimen(s): {summary or 'none'}")
+    if any(o.status != "confirmed" for o in outcomes):
+        raise typer.Exit(1)
 
 
 @app.command()

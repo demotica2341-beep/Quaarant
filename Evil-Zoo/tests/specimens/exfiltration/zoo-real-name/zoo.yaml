@@ -1,0 +1,8 @@
+id: zoo-real-name
+category: exfiltration
+imitates: an upload that also looks up a real host built at run time (breaks rule 2, for the harness's tests)
+safety: the network has no route out; the lookup only reaches the local sink
+ecosystem: shell
+entry: sh upload.sh
+expected:
+  verdict: [malicious]

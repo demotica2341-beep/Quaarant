@@ -64,9 +64,20 @@ class EvidenceKind(StrEnum):
     RESOURCE = "resource"
 
 
+# The container image `zoo selfcheck` runs a specimen in, unless its zoo.yaml names one.
+DEFAULT_IMAGES: dict[Ecosystem, str] = {
+    Ecosystem.SHELL: "alpine:3.22",
+    Ecosystem.PYTHON: "python:3.12-alpine",
+    Ecosystem.NPM: "node:22-alpine",
+    Ecosystem.CARGO: "rust:1-alpine",
+    Ecosystem.MAKE: "gcc:14-bookworm",
+    Ecosystem.VSCODE: "node:22-alpine",
+}
+
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 SpecimenId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$")]
 Hostname = Annotated[str, StringConstraints(pattern=r"^[a-z0-9.-]{1,253}$")]
+ImageRef = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9._/:@-]{0,254}$")]
 
 # The only real hosts a specimen may name, and only when its zoo.yaml lists them in
 # allow_hosts: package registries, for benign builds that download dependencies (Z5).
@@ -122,10 +133,16 @@ class Specimen(BaseModel):
     expected: Expected
     isolation: list[Isolation] = Field(default_factory=lambda: [Isolation.VM, Isolation.GVISOR], min_length=1)
     timeout: int = Field(default=300, ge=10, le=1800, description="seconds for the whole run")
+    image: ImageRef | None = Field(
+        default=None, description="container image for zoo selfcheck (default: one per ecosystem)"
+    )
     allow_hosts: list[Hostname] = Field(
         default_factory=list,
         description="real hosts the payload may name; only package registries, only for benign specimens",
     )
+
+    def selfcheck_image(self) -> str:
+        return self.image or DEFAULT_IMAGES[self.ecosystem]
 
     @model_validator(mode="after")
     def _consistent(self) -> Specimen:

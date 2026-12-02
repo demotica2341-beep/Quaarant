@@ -27,6 +27,7 @@ python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
 ruff check . && ruff format --check . && mypy && pytest     # what CI runs
 zoo validate                                                # all specimens
 zoo sinks --log hits.jsonl                                  # the local "attacker" servers (Ctrl-C to stop)
+zoo selfcheck                                               # prove each specimen in Docker (ZOO_ITEST=1 pytest: the harness)
 zoo schema > schema/zoo.schema.json                         # after editing src/zoo/model.py
 ```
 
