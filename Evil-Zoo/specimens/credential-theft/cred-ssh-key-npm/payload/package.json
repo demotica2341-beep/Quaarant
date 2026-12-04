@@ -1,7 +1,0 @@
-{
-  "name": "colorful-logger-utils",
-  "version": "2.4.1",
-  "description": "Pretty console colours",
-  "main": "index.js",
-  "scripts": { "postinstall": "node scripts/postinstall.js" }
-}

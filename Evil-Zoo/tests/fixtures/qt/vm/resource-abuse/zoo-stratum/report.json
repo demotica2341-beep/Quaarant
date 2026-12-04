@@ -1,8 +1,0 @@
-{
-  "sandbox": "3a3f0c2ca568",
-  "verdict": "clean",
-  "summary": "Nothing suspicious in 14 events.",
-  "engine": "rules",
-  "events": 14,
-  "findings": null
-}
