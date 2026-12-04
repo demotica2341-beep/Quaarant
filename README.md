@@ -724,43 +724,4 @@ Repository layout:
 | `testdata/evil`, `testdata/normal` | the red-team corpus |
 
 Contributors: read [CLAUDE.md](CLAUDE.md) for the workflow, conventions and the security
-invariants every change must keep, and [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for how the
-project was built, task by task, with proof.
-
-## Project status
-
-**v0.1.0** is [released](https://github.com/demotica2341-beep/Quaarant/releases/latest).
-qt was built in nine milestones, M0 to M8: foundations, the gVisor backend, the Firecracker
-backend, network policy, honeytokens and reports, repository vetting, snapshots and agents,
-remote use, then hardening and release. Every task in
-[docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) records its proof: the tests, real runs and numbers
-that showed it done.
-
-Issues and pull requests are welcome. Report security problems privately, as
-[SECURITY.md](SECURITY.md) describes.
-
-## Documentation
-
-| | |
-|---|---|
-| [docs/CLI.md](docs/CLI.md) | every command and flag |
-| [SECURITY.md](SECURITY.md) | threat model, guarantees and limits, reporting vulnerabilities |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how it works, component by component, with measurements |
-| [docs/WSL2.md](docs/WSL2.md) | Windows with WSL2, nested virtualization, `qt.exe` |
-| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | latencies and the cost of recording |
-| [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) | the build plan, with the proof for each task |
-| [sdk/python](sdk/python) | the Python SDK |
-
-## License
-
-qt is released under the [MIT License](LICENSE).
-
-Release archives and installs also include third-party software under its own license:
-
-- the guest kernel (`vmlinux`, Linux amd64 archives) is Linux, under GPL-2.0, built from the
-  unmodified kernel.org source pinned in [scripts/build-kernel.sh](scripts/build-kernel.sh)
-  with [kernel/guest-x86_64.config](kernel/guest-x86_64.config);
-- gVisor's runtime-monitoring protocol definitions in [third_party/gvisor](third_party/gvisor)
-  are Apache-2.0 ([license](third_party/gvisor/LICENSE));
-- the installer fetches gVisor (Apache-2.0) and Firecracker (Apache-2.0) from their projects;
-- Go module dependencies carry their own licenses (see `go.mod`).
+invariants every change must keep.
