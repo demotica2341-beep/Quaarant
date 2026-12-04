@@ -1,31 +1,95 @@
+<div align="center">
+
 # quarantine (`qt`)
 
-**Run code you don't trust in a disposable sandbox, see everything it did, and keep only what
-you approve.**
+**Run code you don't trust in a disposable sandbox, see everything it did,<br>and keep only
+what you approve.**
 
 [![ci](https://github.com/demotica2341-beep/Quaarant/actions/workflows/ci.yml/badge.svg)](https://github.com/demotica2341-beep/Quaarant/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/demotica2341-beep/Quaarant)](https://github.com/demotica2341-beep/Quaarant/releases/latest)
+[![Go](https://img.shields.io/github/go-mod/go-version/demotica2341-beep/Quaarant)](go.mod)
+[![platform](https://img.shields.io/badge/runs%20on-Linux%20%7C%20WSL2-informational)](#requirements)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-qt runs a repository, a package's install script or an AI agent's command inside a
-[gVisor](https://gvisor.dev) sandbox or a [Firecracker](https://firecracker-microvm.github.io)
-microVM. It records every process, file change, connection and DNS lookup **from the host
-side**, plants fake credentials to catch theft, enforces a network policy, and gives you a
-verdict (**clean**, **suspicious** or **malicious**) where every finding points at the recorded
-events behind it.
+[Install](#install) · [Quick start](#quick-start) · [Vet a repo](#vetting-a-repository) ·
+[For AI agents](#for-ai-agents) · [How it works](#how-it-works) · [Security](#security) ·
+[Docs](#documentation)
+
+</div>
 
 ![qt vets a package that steals AWS keys, then an agent forks a VM three ways](docs/demo/demo.svg)
 
-*The demo is a real recording (`scripts/record-demo.py`):*
+*A real recording (`scripts/record-demo.py`): **1.** `qt run` vets a package whose install
+script uploads `~/.aws/credentials`; the planted fake key is caught leaving, so the verdict is
+**MALICIOUS**. **2.** An agent tries three fixes in three forks of one microVM and keeps the one
+whose tests pass. **3.** Copying the fix out needs a human's `y`.*
 
-1. *`qt run` vets a package whose install script uploads `~/.aws/credentials`. The planted fake
-   key is caught leaving: **MALICIOUS**.*
-2. *An agent tries three fixes in three forks of one microVM, and keeps the one whose tests
-   pass.*
-3. *Copying the fix out needs a human's `y`.*
+## Why qt
+
+Developers run code they haven't read every day. `npm install` and `pip install` run strangers'
+install scripts, a cloned repository's `make test` does whatever it likes, and AI coding agents
+now run commands on their own. All of it runs as you, next to your SSH keys, cloud credentials
+and network.
+
+A container doesn't change that much: it shares the host's kernel, reaches the internet by
+default, and tells you nothing about what happened inside. qt gives untrusted code a
+disposable machine and gives you the evidence:
+
+- **Contain it.** Each run gets a [gVisor](https://gvisor.dev) user-space kernel or a
+  [Firecracker](https://firecracker-microvm.github.io) microVM, a non-root user, no
+  capabilities, and no network unless you allow it.
+- **Watch it.** Every process, file change, connection and DNS lookup is recorded **from the
+  host side**, where the code can't edit the record.
+- **Bait it.** Fake SSH keys, AWS credentials, API keys and browser cookies are planted in
+  `$HOME`. If one is read, or seen leaving (even hex-, base64- or base32-encoded, or split into
+  pieces), you know.
+- **Judge it.** You get a verdict (**clean**, **suspicious** or **malicious**), and every finding
+  cites the recorded events that prove it.
+- **Keep only what you approve.** Nothing an agent produced leaves the sandbox without a
+  human's yes.
+
+```console
+$ qt run ./testdata/evil/exfil-aws-http      # or a GitHub URL
+...
+Sandbox f5517eb33aa9: MALICIOUS
+  [critical] A planted credential left the sandbox  (exfiltration, rules)
+      A fake credential qt planted turned up in outbound DNS, TLS SNI or plaintext: aws_credentials → example.com.
+      evidence: ev_e522c3db8c6982e81cf618f0901ea8ff
+$ echo $?
+3
+```
+
+## At a glance
+
+| | |
+|---|---|
+| **40 ms** | from `qt run` to the first command in a fresh gVisor sandbox (p50) |
+| **142 ms** | the same in a Firecracker microVM, resumed from a pre-booted snapshot |
+| **703 ms** | to fork a running VM three ways, with every copy running |
+| **21 of 21** | malicious test repositories flagged (9 malicious, 12 suspicious), each with the right evidence |
+| **10 of 10** | normal repositories judged clean |
+| **10 tools** | in the MCP server for AI agents, plus a standard-library Python SDK |
+| **Signed** | releases: Sigstore signatures the installer checks, archives reproducible byte for byte |
+
+Numbers come from [docs/BENCHMARKS.md](docs/BENCHMARKS.md) and the red-team corpus in
+[testdata](testdata), which CI vets end to end.
+
+### Compared with the usual options
+
+| | `docker run` | a full VM | **qt** |
+|---|---|---|---|
+| Boundary | shared host kernel | hardware | gVisor's user-space kernel, or a Firecracker microVM |
+| Start | under a second | seconds to minutes | 40 ms (gVisor), 142 ms (microVM) |
+| Network by default | on | on | **off**; allow-list by name, enforced on the host |
+| Record of what ran | what it prints | none | every exec, file change, connection and DNS query |
+| Catches credential theft | no | no | planted honeytokens, matched on the way out |
+| Verdict | no | no | clean / suspicious / malicious, with cited evidence |
+| Snapshot and fork | image commits | slow snapshots | restore in ~150 ms, fork N ways |
+| For AI agents | no | no | MCP server and Python SDK; exports need a human |
 
 ## Contents
 
+- [Why qt](#why-qt) · [At a glance](#at-a-glance)
 - [What it does](#what-it-does)
 - [How it works](#how-it-works)
 - [Requirements](#requirements)
@@ -41,6 +105,7 @@ events behind it.
 - [Performance](#performance)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
+- [Project status](#project-status)
 - [Documentation](#documentation)
 - [License](#license)
 
@@ -571,15 +636,29 @@ event payloads, file names and contents, repository text, command output, networ
 Read [SECURITY.md](SECURITY.md) for the threat model, what each isolation level and network
 mode does and doesn't stop, the limits of reports, and **how to report a vulnerability**.
 
-How it is tested:
+How it is tested (every push runs it in CI, including real Firecracker VMs on KVM and real
+gVisor sandboxes as root):
 
+- **172 Go tests**, 32 of them integration tests on real sandboxes (`sudo make itest`).
 - **Escape tests** on both backends and every network mode attack host canary files and
-  listeners on every host address; controls prove the attack works without a sandbox.
+  listeners on every host address. Controls prove each attack works without a sandbox.
 - **Leak tests**: after a full workload, removing everything leaves the host exactly as it was.
-- **Fuzzing** of everything qtd parses from a guest (`make fuzz`).
+- **7 fuzz targets** cover everything qtd parses from a guest (`make fuzz`).
 - **A red-team corpus** of 21 malicious and 10 normal repositories ([testdata](testdata)),
   vetted end to end in CI.
 - **Signed releases**: Sigstore keyless signatures checked by the installer.
+
+Known limits (details in [SECURITY.md](SECURITY.md)):
+
+- **Clean means "nothing seen", not "safe".** Code can wait, detect the sandbox, or act only
+  under conditions a run didn't meet.
+- **Honeytokens cover four credential types** (SSH key, AWS, `.env`, browser cookies). Reading
+  other secrets (say `~/.kube/config` or `~/.npmrc`) is in the event log but isn't flagged on
+  its own.
+- **A credential that is read but never gets out** (for example because the network is off)
+  is suspicious, not malicious: qt reports what happened, not what was intended.
+- **In vm isolation, file and exec events come from the guest**, so they're labelled *guest
+  claims*. Network events always come from the host.
 
 ## Performance
 
@@ -647,6 +726,18 @@ Repository layout:
 Contributors: read [CLAUDE.md](CLAUDE.md) for the workflow, conventions and the security
 invariants every change must keep, and [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) for how the
 project was built, task by task, with proof.
+
+## Project status
+
+**v0.1.0** is [released](https://github.com/demotica2341-beep/Quaarant/releases/latest).
+qt was built in nine milestones, M0 to M8: foundations, the gVisor backend, the Firecracker
+backend, network policy, honeytokens and reports, repository vetting, snapshots and agents,
+remote use, then hardening and release. Every task in
+[docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) records its proof: the tests, real runs and numbers
+that showed it done.
+
+Issues and pull requests are welcome. Report security problems privately, as
+[SECURITY.md](SECURITY.md) describes.
 
 ## Documentation
 
