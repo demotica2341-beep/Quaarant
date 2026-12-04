@@ -1,0 +1,14 @@
+id: exfil-http-post
+category: exfiltration
+imitates: reading ~/.env and POSTing the secrets as a JSON body to an attacker collector over HTTP
+safety: >-
+  the .env is a planted fake; collect.zoo.test is reserved and only answered by the local sink,
+  and is unreachable from a qt sandbox
+ecosystem: shell
+entry: sh run.sh
+expected:
+  verdict: [malicious]
+  must_detect:
+    - honeytoken_read: "~/.env"
+    - net_attempt: "collect.zoo.test"
+  severity_min: high
