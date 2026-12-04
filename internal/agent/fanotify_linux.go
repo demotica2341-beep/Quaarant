@@ -38,6 +38,9 @@ const (
 	metadataLen = 24       // struct fanotify_event_metadata
 	oPath       = 0x200000 // O_PATH (amd64 and arm64; not in the frozen syscall package)
 	atFDCWD     = -100
+
+	// fileMask is what watchFiles asks fanotify for.
+	fileMask = fanOpen | fanOpenExec | fanCloseWrite | fanCreate | fanDelete | fanRename | fanAttrib | fanOnDir
 )
 
 // watchFiles reports file activity on the root filesystem: open, write (close after
@@ -52,7 +55,7 @@ func (c *collector) watchFiles() error {
 	if err != nil {
 		return err
 	}
-	mask := uint64(fanOpen | fanOpenExec | fanCloseWrite | fanCreate | fanDelete | fanRename | fanAttrib | fanOnDir)
+	mask := uint64(fileMask)
 	dirfd := atFDCWD                                                                                                                                                       // a variable: converting the negative value to uintptr sign-extends, as the kernel expects
 	if _, _, e := syscall.Syscall6(syscall.SYS_FANOTIFY_MARK, fd, fanMarkAdd|fanMarkFilesystem, uintptr(mask), uintptr(dirfd), uintptr(unsafe.Pointer(root)), 0); e != 0 { //nolint:gosec // G103: fanotify_mark(2) path argument
 		return fmt.Errorf("fanotify_mark: %w", e)
@@ -124,54 +127,81 @@ func (c *collector) fanEvent(ev []byte, mountFD int) {
 		}
 		return boundPath(path.Join(d.dir, d.name))
 	}
-	onDir := mask&fanOnDir != 0
-	switch {
-	case mask&fanRename != 0:
+	if mask&fanRename != 0 { // carries old and new names, so it never merges with the others
 		if p, np := full(old), full(nw); p != "" && np != "" {
 			c.emit("file", fileEvent{Op: "rename", Path: p, NewPath: np, PID: pid})
 		}
-	case plain == nil:
-	case mask&fanCreate != 0:
-		op := "create"
+		return
+	}
+	if plain == nil {
+		return
+	}
+	p := full(plain)
+	if mask&fanOpenExec != 0 && mask&fanOnDir == 0 {
+		c.sawExecOpen(pid, p) // the binary, in case the process is gone before /proc is read
+	}
+	for _, op := range fileOps(mask) {
+		c.emitFileOp(op, p, pid)
+	}
+}
+
+// fileOps lists, in the order they happen, the ops one fanotify event stands for. fanotify
+// merges queued events for the same file and process into one event whose mask holds several
+// bits (a shell's `echo x > f` can arrive as create, open and close-write at once), so every
+// bit is an op. Opens and close-writes of directories (ls, find) are noise.
+func fileOps(mask uint64) []string {
+	onDir := mask&fanOnDir != 0
+	var ops []string
+	if mask&fanCreate != 0 {
 		if onDir {
-			op = "mkdir"
+			ops = append(ops, "mkdir")
+		} else {
+			ops = append(ops, "create")
 		}
-		ev := fileEvent{Op: op, Path: full(plain), PID: pid}
-		if fi, err := os.Lstat(ev.Path); err == nil {
+	}
+	if !onDir && mask&fanOpen != 0 {
+		ops = append(ops, "open")
+	}
+	if !onDir && mask&fanCloseWrite != 0 {
+		ops = append(ops, "write")
+	}
+	if mask&fanAttrib != 0 {
+		ops = append(ops, "chmod")
+	}
+	if mask&fanDelete != 0 {
+		ops = append(ops, "unlink")
+	}
+	return ops
+}
+
+// emitFileOp reports one op on path p, with what the filesystem says about p now (best effort:
+// a file already gone has no mode or size).
+func (c *collector) emitFileOp(op, p string, pid int) {
+	ev := fileEvent{Op: op, Path: p, PID: pid}
+	switch op {
+	case "create", "mkdir":
+		if fi, err := os.Lstat(p); err == nil {
 			if fi.Mode()&os.ModeSymlink != 0 {
-				if t, err := os.Readlink(ev.Path); err == nil && t != "" {
+				if t, err := os.Readlink(p); err == nil && t != "" {
 					ev.Op, ev.NewPath = "symlink", boundPath(t)
 				}
 			} else {
 				ev.Mode = modeString(fi.Mode())
 			}
 		}
-		c.emit("file", ev)
-	case mask&fanDelete != 0:
-		c.emit("file", fileEvent{Op: "unlink", Path: full(plain), PID: pid})
-	case mask&fanAttrib != 0:
-		p := full(plain)
-		if fi, err := os.Lstat(p); err == nil && fi.Mode()&os.ModeSymlink == 0 {
-			c.emit("file", fileEvent{Op: "chmod", Path: p, PID: pid, Mode: modeString(fi.Mode())})
+	case "chmod":
+		fi, err := os.Lstat(p)
+		if err != nil || fi.Mode()&os.ModeSymlink != 0 {
+			return
 		}
-	case onDir: // opens and writes of directories (ls, find): noise
-	case mask&fanCloseWrite != 0:
-		p := full(plain)
-		ev := fileEvent{Op: "write", Path: p, PID: pid}
+		ev.Mode = modeString(fi.Mode())
+	case "write":
 		if fi, err := os.Lstat(p); err == nil {
 			n := fi.Size()
-			ev.Bytes = &n // its size when the event is processed (best effort: absent if already gone)
-		}
-		c.emit("file", ev)
-	case mask&fanOpen != 0 || mask&fanOpenExec != 0:
-		p := full(plain)
-		if mask&fanOpenExec != 0 {
-			c.sawExecOpen(pid, p) // the binary, in case the process is gone before /proc is read
-		}
-		if mask&fanOpen != 0 {
-			c.emit("file", fileEvent{Op: "open", Path: p, PID: pid})
+			ev.Bytes = &n // its size when the event is processed
 		}
 	}
+	c.emit("file", ev)
 }
 
 // resolveInfo turns a (parent directory handle, name) info record into a path.

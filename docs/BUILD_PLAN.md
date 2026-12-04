@@ -419,7 +419,8 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
   - Snapshots are not counted against any quota, and `qt ls` doesn't show parent ids.
   - Flakes seen once in CI run 46612794719, on a docs-only commit; the same code passed in the
     runs before and after it:
-    - `TestITestVMEvents` missed the guest's `write` event for `/tmp/f` (fanotify);
+    - `TestITestVMEvents` missed the guest's `write` event for `/tmp/f` (fanotify; the cause
+      was merged fanotify events, fixed 2026-12-04, see M8-T3's follow-ups);
     - `TestITestSnapshotFork` found 3 thin volumes left over ("1 before, 4 after").
     Neither reproduced locally in 6 runs, 3 of them pinned to one CPU. The test now reports
     every Destroy/DeleteSnapshot error and the leaked `dmsetup` names, so the next occurrence
@@ -752,10 +753,25 @@ needs nested virtualization (`nestedVirtualization=true` in `.wslconfig`) and `/
   - There is no narration; the on-screen `#` comments carry it.
 
   Follow-ups (found after the release, CI run 46688231920; passed on re-run):
-  - vm file events can be lost under load. fanotify merges queued events for the same file
+  - [x] vm file events can be lost under load. fanotify merges queued events for the same file
     and process into one event whose mask holds several bits (create, open, close-write).
-    `collector.fanEvent` (`internal/agent/fanotify_linux.go`) handles one bit per event in a
-    `switch`, so a merged create+open+write is reported as the create only.
-    `TestITestVMEvents` saw exactly that: `create /tmp/f` with no `open` or `write`. Fix:
-    emit every op in the mask, in order (create, open, write, chmod, delete), with a test that
-    forces merging (stall the reader, then write).
+    `collector.fanEvent` (`internal/agent/fanotify_linux.go`) handled one bit per event in a
+    `switch`, so a merged create+open+write was reported as the create only.
+    `TestITestVMEvents` saw exactly that: `create /tmp/f` with no `open` or `write` (it then
+    failed CI on three more unrelated commits).
+
+    Fixed (2026-12-04): `fileOps(mask)` lists every op in the mask in the order they happen
+    (create or mkdir, open, write, chmod, unlink; directories' opens and writes stay noise),
+    and `fanEvent` emits each. Rename keeps its own path: it carries old and new names, so it
+    never merges with the others.
+
+    Proof:
+    - `TestITestFanotifyMerged` (root, `QT_ITEST=1`, runs in CI's integration job) reproduces
+      the merge on the real kernel: a fanotify group nobody reads while a child shell runs
+      `echo data > f`. Before the fix it failed 3 runs out of 3 with `[create]` only, the CI
+      symptom; after, it passed 5 out of 5 with create, open, write in order.
+    - `TestFileOps`, 17 masks, including the merged ones and the directory cases.
+    - `TestITestVMEvents` on Firecracker with the fixed agent: 5 out of 5 pass (it had never
+      failed locally, so this shows the VM path is intact rather than proving the fix).
+    - The whole root integration suite, `make test`, `go vet` and golangci-lint for Linux and
+      Windows: clean.
