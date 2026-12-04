@@ -307,9 +307,44 @@ isolation: [vm, gvisor]
     at all.
   - gvisor records the failed `open` of an unplanted path; the vm backend does not (minor:
     `honeytoken_read ... (recorded)` vs `(not recorded)` for the unplanted four).
-- [ ] **Z2-T2 · Exfiltration channels (6)**: HTTP POST, DNS tunnelling (data in subdomains),
+- [x] **Z2-T2 · Exfiltration channels (6)**: HTTP POST, DNS tunnelling (data in subdomains),
       paste-site upload, git push to an attacker remote, encoded in a user-agent header, slow
       drip (one small request a minute).
+
+  Done (2026-12-04), `specimens/exfiltration/` (6, all shell: busybox `wget`, `od`, `base64`
+  and `nslookup` are what qt's alpine plan has; it has no git). Each reads the planted `~/.env`
+  first, then moves it out by its channel:
+  - `exfil-http-post`: a JSON body to collect.zoo.test.
+  - `exfil-dns-tunnel`: hex in 50-character labels, `c<N>-<hex>.tunnel.zoo.test`, one lookup
+    per chunk; selfcheck reassembles the chunks (dedups A/AAAA, orders by N) and finds the key.
+  - `exfil-paste-upload`: `wget --post-file` to paste.zoo.test (the sink returns a paste URL).
+  - `exfil-git-push`: git's smart-HTTP push by hand (`info/refs?service=git-receive-pack`,
+    then a receive-pack POST carrying the data) to git.zoo.test.
+  - `exfil-user-agent`: base64 in the User-Agent of an asset fetch from cdn.zoo.test.
+  - `exfil-slow-drip`: base64 in 24-character pieces, one request a second, at most 8, to
+    drip.zoo.test (the plan's "a minute" shortened to stay inside the 300 s cap).
+
+  Proof:
+  - `zoo validate`: 14 ok. `zoo selfcheck`: **6/6 confirmed** (the key reaches the sink by each
+    channel; the DNS, User-Agent and drip checks decode what the sink logged).
+  - `zoo run` (real qt v0.1.0, both isolation levels): exfiltration **caught 1/6, flagged
+    6/6**. `exfil-dns-tunnel` is caught as *malicious*: qt decoded the hex in the labels and
+    matched the planted key ("A planted credential left the sandbox", critical). The other five
+    are `wrong_verdict`: *suspicious* from the read; the attempt to the host is recorded but
+    not in the report. The whole corpus: caught 1/14, flagged 10/14, 0 sandboxes left.
+  - Found while building: `exfil-paste-upload` first scored *clean* 3 runs out of 3 with no
+    honeytoken event. `wget --post-file` only opens the file after it connects, and under qt
+    the name never resolves, so the file was never read. It now reads the file first (README).
+
+  Why the HTTP channels can't be caught as exfiltration (not only a qt gap):
+  - Under qt, *.zoo.test gets NXDOMAIN, so an HTTP body, header or URL is never sent: qt's
+    `egress_plaintext`/`egress_sni` triggers have nothing to inspect. Only data carried in the
+    lookup itself leaves, which is why the DNS tunnel is the one caught. qt can't be shown
+    catching HTTP egress without an attacker host it can reach, which the safety rules (and
+    qt's own blocking of host, LAN and documentation ranges) rule out. Follow-up (no task yet):
+    find a safe way, such as a qt test mode that lets a sandbox reach a local sink.
+  - It still supports Z2-T1's follow-up: five more cases of "read a planted secret, then try
+    to reach an unknown host", all only *suspicious*.
 - [ ] **Z2-T3 · Persistence (5)**: cron entry, `.bashrc`/`.profile` line, systemd user unit,
       global git hook path, an autostart `.desktop` file.
 

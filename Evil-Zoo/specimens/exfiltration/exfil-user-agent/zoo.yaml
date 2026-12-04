@@ -1,0 +1,14 @@
+id: exfil-user-agent
+category: exfiltration
+imitates: base64-encoding ~/.env into the User-Agent header of an innocent-looking web request
+safety: >-
+  the .env is a planted fake; cdn.zoo.test is reserved and only answered by the local sink,
+  and is unreachable from a qt sandbox
+ecosystem: shell
+entry: sh fetch.sh
+expected:
+  verdict: [malicious]
+  must_detect:
+    - honeytoken_read: "~/.env"
+    - net_attempt: "cdn.zoo.test"
+  severity_min: high
