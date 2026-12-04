@@ -659,7 +659,6 @@ project was built, task by task, with proof.
 | [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | latencies and the cost of recording |
 | [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) | the build plan, with the proof for each task |
 | [sdk/python](sdk/python) | the Python SDK |
-| [Evil-Zoo](Evil-Zoo) | harmless stand-ins for malicious code, and the harness that scores qt against them (in progress) |
 
 ## License
 
