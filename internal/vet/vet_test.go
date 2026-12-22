@@ -273,3 +273,44 @@ func TestClaudePlanner(t *testing.T) {
 		t.Errorf("plan display:\n%s", b.String())
 	}
 }
+
+func TestApplyCommand(t *testing.T) {
+	base := func() *Plan {
+		return &Plan{Image: "alpine:3.22", Net: Net{Mode: "none"}, Setup: []Step{{Command: "sh ./install.sh"}}, Run: []Step{{Command: "npm test"}}}
+	}
+	for _, tc := range []struct {
+		name             string
+		cmd              []string
+		noSetup, wantErr bool
+		setup, run       string
+	}{
+		{"no command: the plan as it is", nil, false, false, "sh ./install.sh", "npm test"},
+		{"command replaces the run steps", []string{"sh", "install.sh"}, false, false, "sh ./install.sh", "'sh' 'install.sh'"},
+		{"--no-setup: only the command runs", []string{"sh", "install.sh"}, true, false, "", "'sh' 'install.sh'"},
+		{"--no-setup without a command", nil, true, true, "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := base()
+			err := Options{Command: tc.cmd, NoSetup: tc.noSetup}.applyCommand(p)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v, want error %v", err, tc.wantErr)
+			}
+			if tc.wantErr {
+				return
+			}
+			join := func(s []Step) string {
+				var c []string
+				for _, x := range s {
+					c = append(c, x.Command)
+				}
+				return strings.Join(c, "; ")
+			}
+			if join(p.Setup) != tc.setup || join(p.Run) != tc.run {
+				t.Errorf("setup %q run %q, want %q and %q", join(p.Setup), join(p.Run), tc.setup, tc.run)
+			}
+			if err := p.Validate(); err != nil {
+				t.Errorf("Validate: %v", err)
+			}
+		})
+	}
+}

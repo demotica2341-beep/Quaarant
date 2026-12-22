@@ -106,6 +106,7 @@ func newRunCommand(g *globals) *cobra.Command {
 	f.BoolVarP(&vf.yes, "yes", "y", false, "git URL: run the plan without asking")
 	f.BoolVar(&vf.offline, "offline", false, "git URL: plan from the repository's files and report with rules only (nothing goes to the Claude API)")
 	f.DurationVar(&vf.timeout, "step-timeout", 10*time.Minute, "git URL: time limit for each setup or run command")
+	f.BoolVar(&vf.noSetup, "no-setup", false, "git URL: with -- COMMAND, run only COMMAND (skip the plan's setup steps)")
 	f.BoolVar(&honeytokens, "honeytokens", true, "plant fake credentials (SSH key, AWS, .env, browser cookies) in $HOME; reading or sending them is an event")
 	return cmd
 }

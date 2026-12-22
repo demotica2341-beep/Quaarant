@@ -19,8 +19,8 @@ import (
 
 // vetFlags are qt run's options for a git URL.
 type vetFlags struct {
-	yes, offline bool
-	timeout      time.Duration
+	yes, offline, noSetup bool
+	timeout               time.Duration
 }
 
 // Exit codes of a vetting run.
@@ -31,6 +31,9 @@ const (
 
 // runVet is `qt run <git-url> [-- COMMAND]`: clone in a sandbox, plan, approve, run, report.
 func runVet(cmd *cobra.Command, g *globals, url string, argv []string, v vetFlags, isolation, net, memory string, cpus float64, pids int, rm bool) error {
+	if v.noSetup && len(argv) == 0 {
+		return errors.New("--no-setup needs a command: qt run --no-setup TARGET -- COMMAND")
+	}
 	var repo vet.Repo
 	local := ""
 	if isLocalRepo(url) {
@@ -54,7 +57,7 @@ func runVet(cmd *cobra.Command, g *globals, url string, argv []string, v vetFlag
 		return err
 	}
 	o := vet.Options{
-		Repo: repo, LocalDir: local, Isolation: req.GetIsolation(), Limits: req.GetLimits(), Command: argv, Timeout: v.timeout,
+		Repo: repo, LocalDir: local, Isolation: req.GetIsolation(), Limits: req.GetLimits(), Command: argv, NoSetup: v.noSetup, Timeout: v.timeout,
 		Out: cmd.OutOrStdout(), Err: cmd.ErrOrStderr(),
 	}
 	if cmd.Flags().Changed("net") { // --net overrides the plan's policy

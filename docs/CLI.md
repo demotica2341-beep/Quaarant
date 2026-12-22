@@ -66,9 +66,10 @@ COMMAND it runs `/bin/sh`. The id is printed to stderr as `qt: sandbox <id> (…
 | `-y`, `--yes` | | repository: run the plan without asking |
 | `--offline` | | repository: plan from the files and report with rules only; nothing goes to the Claude API |
 | `--step-timeout DURATION` | `10m` | repository: time limit for each setup or run step |
+| `--no-setup` | | repository, with `-- COMMAND`: run only COMMAND, skipping the plan's setup steps |
 
 For a repository, `--net` overrides the plan's network policy and `-- COMMAND` replaces its run
-steps.
+steps; with `--no-setup`, its setup steps too, so only COMMAND runs.
 
 ```sh
 qt run alpine -- sh -c 'echo hi'
