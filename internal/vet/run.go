@@ -37,6 +37,7 @@ type Options struct {
 	Isolation qtdv1.Isolation
 	Net       *Net     // overrides the plan's network policy (--net)
 	Command   []string // overrides the plan's run steps (qt run URL -- cmd)
+	NoSetup   bool     // with Command: skip the plan's setup steps too (--no-setup)
 	Timeout   time.Duration
 	Limits    *qtdv1.Limits
 	Out, Err  io.Writer
@@ -136,8 +137,8 @@ func (o Options) planAndRun(ctx context.Context, sum *Summary, tmp *os.File, say
 			return nil, err
 		}
 	}
-	if len(o.Command) > 0 {
-		plan.Run = []Step{{Command: shellJoin(o.Command), Why: "your command"}}
+	if err := o.applyCommand(plan); err != nil {
+		return nil, err
 	}
 	Flag(plan)
 	WritePlan(o.Err, o.Repo, plan)
@@ -183,6 +184,22 @@ func (o Options) planAndRun(ctx context.Context, sum *Summary, tmp *os.File, say
 	fmt.Fprintln(o.Out)
 	res.Report.WriteText(o.Out)
 	return res, nil
+}
+
+// applyCommand puts the user's -- COMMAND in place of the plan's run steps, and with NoSetup
+// in place of its setup steps too, so only COMMAND runs.
+func (o Options) applyCommand(plan *Plan) error {
+	if len(o.Command) == 0 {
+		if o.NoSetup {
+			return errors.New("--no-setup needs a command: qt run --no-setup TARGET -- COMMAND")
+		}
+		return nil
+	}
+	plan.Run = []Step{{Command: shellJoin(o.Command), Why: "your command"}}
+	if o.NoSetup {
+		plan.Setup = nil
+	}
+	return nil
 }
 
 func (n Net) proto() *qtdv1.NetPolicy {

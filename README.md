@@ -13,7 +13,7 @@ what you approve.**
 
 [Install](#install) · [Quick start](#quick-start) · [Vet a repo](#vetting-a-repository) ·
 [For AI agents](#for-ai-agents) · [How it works](#how-it-works) · [Security](#security) ·
-[Docs](#documentation)
+[CLI reference](docs/CLI.md)
 
 </div>
 
@@ -105,8 +105,6 @@ Numbers come from [docs/BENCHMARKS.md](docs/BENCHMARKS.md) and the red-team corp
 - [Performance](#performance)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
-- [Project status](#project-status)
-- [Documentation](#documentation)
 - [License](#license)
 
 ## What it does
@@ -725,3 +723,9 @@ Repository layout:
 
 Contributors: read [CLAUDE.md](CLAUDE.md) for the workflow, conventions and the security
 invariants every change must keep.
+
+## License
+
+qt is [MIT](LICENSE). The guest kernel shipped for `--isolation=vm` is Linux (GPL-2.0), built
+from unmodified kernel.org source ([scripts/build-kernel.sh](scripts/build-kernel.sh)); gVisor and
+Firecracker are Apache-2.0.
